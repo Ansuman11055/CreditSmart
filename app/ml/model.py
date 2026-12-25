@@ -151,6 +151,7 @@ class CreditRiskModel:
         
         Same shape as the rule engine's key_factors: 'negative' raises the risk, and
         risk_contribution is the feature's share of the total movement in percent.
+        score_change is the signed movement itself; added to the base they give the score.
         """
         explained = self.ml_engine.explain(request)
         if explained is None:
@@ -163,6 +164,7 @@ class CreditRiskModel:
                 "value": inputs[names[i]],
                 "impact": "negative" if values[i] > 0 else "positive",
                 "risk_contribution": round(float(abs(values[i]) / total * 100), 1),
+                "score_change": round(float(values[i]), 4),
             }
             for i in abs(values).argsort()[::-1]
         }

@@ -11,7 +11,11 @@ Tests must initialize the model before using prediction endpoints.
 """
 
 import pytest
+from app.core import limits
 from app.ml.model import CreditRiskModel, set_model_instance
+
+# Every test shares one address and together they send far more than one visitor may
+limits.POSTS_PER_MINUTE = 1_000_000
 
 
 @pytest.fixture(scope="session", autouse=True)

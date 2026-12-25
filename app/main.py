@@ -29,15 +29,19 @@ FRONTEND INTEGRATION:
 ═══════════════════════════════════════════════════════════════════════
 """
 
-from fastapi import FastAPI, Request
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
 from fastapi import status
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
 import structlog
 
 from app.core.config import settings
+from app.core.limits import RequestLimits
 from app.core.logging_config import configure_logging
 from app.core.error_handlers import register_error_handlers
 from app.api.v1 import v1_router
@@ -66,6 +70,9 @@ app = FastAPI(
 # ═══════════════════════════════════════════════════════════════════════
 # CORS CONFIGURATION (PHASE 3B-1: LOCAL FRONTEND ACCESS)
 # ═══════════════════════════════════════════════════════════════════════
+
+# Added before CORS so that its refusals still carry the CORS headers the page needs to read them
+app.add_middleware(RequestLimits)
 
 # SAFE MODE CORS for local development:
 # - Only localhost origins (no wildcard)
@@ -107,17 +114,48 @@ register_error_handlers(app)
 
 
 # ═══════════════════════════════════════════════════════════════════════
-# MIDDLEWARE: API Versioning
+# WEBSITE
+# ═══════════════════════════════════════════════════════════════════════
+# `npm run build` creates dist/. Without it (development, tests) only the API runs.
+
+DIST = Path(__file__).resolve().parent.parent / "dist"
+
+
+# The page loads nothing from other sites and no other site may show it in a frame.
+# netlify.toml repeats this for the copy hosted there.
+PAGE_POLICY = "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
+
+
+def serve_website(target: FastAPI, dist: Path) -> None:
+    """Serve the built site, sending its page addresses to index.html."""
+    target.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+    @target.get("/{path:path}", include_in_schema=False)
+    def website(path: str) -> FileResponse:
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not Found")
+        return FileResponse(dist / "index.html", headers={
+            "Cache-Control": "no-cache",
+            "Content-Security-Policy": PAGE_POLICY,
+        })
+
+
+if DIST.is_dir():
+    serve_website(app, DIST)
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# MIDDLEWARE: Headers on every response
 # ═══════════════════════════════════════════════════════════════════════
 
 @app.middleware("http")
-async def add_api_version_header(request: Request, call_next):
-    """Add X-API-Version header to all responses for contract tracking.
-    
-    This header allows frontend to verify API version compatibility.
-    """
+async def add_headers(request: Request, call_next):
+    """Add the API version and the browser security headers."""
     response = await call_next(request)
     response.headers["X-API-Version"] = API_VERSION
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
 

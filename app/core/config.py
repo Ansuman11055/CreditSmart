@@ -1,6 +1,8 @@
-from pydantic_settings import BaseSettings
-from pydantic import ConfigDict
-from typing import List
+import json
+from typing import Annotated, List
+
+from pydantic import ConfigDict, field_validator
+from pydantic_settings import BaseSettings, NoDecode
 
 
 class Settings(BaseSettings):
@@ -20,7 +22,7 @@ class Settings(BaseSettings):
     
     # Phase 3B-1: CORS configuration for local frontend access
     # Safe mode: Only localhost origins, only GET/POST methods
-    CORS_ORIGINS: List[str] = [
+    CORS_ORIGINS: Annotated[List[str], NoDecode] = [
         "http://localhost:3000",
         "http://localhost:5173",  # Vite default
         "http://127.0.0.1:3000",
@@ -28,6 +30,16 @@ class Settings(BaseSettings):
     ]
     CORS_METHODS: List[str] = ["GET", "POST"]
     CORS_ALLOW_CREDENTIALS: bool = True
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def read_origins(cls, value):
+        """Accept a pasted address, several separated by commas, or a JSON list."""
+        if isinstance(value, str):
+            value = json.loads(value) if value.strip().startswith("[") else value.split(",")
+            # Browsers never send a slash at the end, so one here would match nothing
+            value = [origin.strip().rstrip("/") for origin in value if origin.strip()]
+        return value
 
 
 settings = Settings()

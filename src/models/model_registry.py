@@ -14,7 +14,7 @@ from typing import Any, Dict, Type, Optional
 import logging
 
 from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 
 # Setup logging
 logger = logging.getLogger(__name__)
@@ -154,6 +154,23 @@ class ModelRegistry:
             supports_probability=True,
             description="Production-grade ensemble optimized for credit risk modeling with shallow trees and large leaves",
             use_cases="Credit risk scoring, default prediction, regulatory-compliant models, interpretable ensemble"
+        ))
+        
+        # Gradient boosting from scikit-learn - compared with the others on every training run
+        self.register_model(ModelConfig(
+            name="gradient_boosting",
+            model_class=HistGradientBoostingClassifier,
+            default_params={
+                "learning_rate": 0.05,
+                "max_iter": 200,
+                "max_leaf_nodes": 15,
+                "min_samples_leaf": 100,
+                "class_weight": "balanced",
+                "random_state": 42,
+            },
+            supports_probability=True,
+            description="Histogram-based gradient boosting",
+            use_cases="Tabular data with interactions between inputs"
         ))
         
         # XGBoost - High performance gradient boosting

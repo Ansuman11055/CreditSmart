@@ -122,7 +122,7 @@ class AdvisoryResponse(BaseModel):
 # ═══════════════════════════════════════════════════════════════════════
 
 @router.post("/advice", response_model=AdvisoryResponse, tags=["advisory"])
-async def get_credit_advice(request: CreditRiskRequest) -> AdvisoryResponse:
+def get_credit_advice(request: CreditRiskRequest) -> AdvisoryResponse:
     """Get complete credit advice with decision and natural language guidance.
     
     Phase 4C: AI Credit Advisor

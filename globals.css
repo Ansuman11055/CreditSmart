@@ -1,66 +1,97 @@
+@import '@fontsource-variable/geist/index.css';
 
-:root {
-  --background: #050505;
-  --foreground: #e5e5e5;
-  --brand-primary: #0ea5e9;
-  --brand-secondary: #6366f1;
-  --glass-border: rgba(255, 255, 255, 0.05);
-  --glass-bg: rgba(255, 255, 255, 0.03);
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    @apply bg-night text-text-soft font-sans antialiased;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-mint;
+  }
 }
 
-html {
-  scroll-behavior: smooth;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-color: var(--background);
-  color: var(--foreground);
-}
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-[1344px] px-5 sm:px-8;
+  }
 
-body {
-  margin: 0;
-  overflow-x: hidden;
-}
+  .panel {
+    @apply rounded-2xl bg-night-panel border border-white/[0.07] p-5 sm:p-7 min-w-0;
+  }
 
-::selection {
-  background-color: rgba(56, 189, 248, 0.3); /* brand-400 */
-  color: #fff;
-}
+  .heading {
+    @apply text-text font-medium text-3xl sm:text-5xl tracking-[-0.03em] leading-[1.08] text-balance;
+  }
 
-/* Custom Utilities */
-.glass-panel {
-  background: var(--glass-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-border);
-}
+  .panel-title {
+    @apply text-text font-medium text-xl tracking-[-0.01em];
+  }
 
-.gradient-text {
-  background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
+  .prose-text {
+    @apply text-lg leading-7 text-pretty;
+  }
 
-.bg-noise {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.5'/%3E%3C/svg%3E");
-}
+  .button {
+    @apply inline-flex items-center rounded-lg bg-mint text-night font-medium hover:bg-[#7bebc6] active:scale-[0.98] transition-[background-color,transform] duration-150;
+  }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 10px;
-}
+  /* A range input stretched over a chart: the whole chart is the track */
+  .chart-range {
+    @apply absolute inset-y-0 z-[1] m-0 appearance-none bg-transparent cursor-ew-resize touch-pan-y opacity-0;
+    left: -22px;
+    width: calc(100% + 44px);
+  }
 
-::-webkit-scrollbar-track {
-  background: #020617; /* Slate 950 */
-}
+  .chart-range::-webkit-slider-runnable-track {
+    height: 100%;
+  }
 
-::-webkit-scrollbar-thumb {
-  background: #1e293b; /* Slate 800 */
-  border-radius: 5px;
-  border: 2px solid #020617;
-}
+  .chart-range::-webkit-slider-thumb {
+    @apply appearance-none;
+    width: 44px;
+    height: 100%;
+  }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #334155; /* Slate 700 */
+  .chart-range::-moz-range-track {
+    height: 100%;
+  }
+
+  .chart-range::-moz-range-thumb {
+    width: 44px;
+    height: 100%;
+    border: 0;
+  }
+
+  .chart-range:focus-visible ~ .chart-line .chart-handle {
+    @apply outline outline-2 outline-offset-2 outline-mint;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .draw-in {
+      animation: draw-in 1400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
+
+  @keyframes draw-in {
+    from {
+      clip-path: inset(-40px 100% -40px 0);
+    }
+    to {
+      clip-path: inset(-40px 0 -40px 0);
+    }
+  }
 }

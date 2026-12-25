@@ -1,35 +1,37 @@
 import React from 'react';
-import { View } from '../types';
-import { Navbar } from './Navbar';
+import logo from '../images/logo.svg';
 
-interface LayoutProps {
-  children: React.ReactNode;
-  currentView: View;
-  onViewChange: (view: View) => void;
-}
+const link = 'py-2 hover:text-text transition-colors duration-150';
 
-export const Layout: React.FC<LayoutProps> = ({ children, currentView, onViewChange }) => {
-  return (
-    <div className="min-h-screen flex flex-col font-sans text-slate-300 selection:bg-brand-500/30">
-      
-      <Navbar currentView={currentView} onViewChange={onViewChange} />
-
-      {/* Main Content */}
-      <main className="flex-grow pt-24 relative">
-        {/* Background Gradients */}
-        <div className="fixed inset-0 pointer-events-none z-[-1] overflow-hidden">
-          <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-brand-900/10 blur-[120px]" />
-          <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-900/10 blur-[120px]" />
-        </div>
-        {children}
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-white/5 py-12 relative z-10 bg-black/40 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-slate-500 text-sm">CreditSmart is a portfolio project. Do not use it for real lending decisions.</p>
-        </div>
-      </footer>
-    </div>
-  );
-};
+export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="min-h-screen flex flex-col overflow-x-clip">
+    <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-30 focus:bg-mint focus:text-night focus:p-3">
+      Skip to content
+    </a>
+    <header className="sticky top-0 z-20 bg-night/90 backdrop-blur border-b border-white/[0.07]">
+      <div className="page h-16 flex items-center justify-between gap-6">
+        <a href="#main" className="flex items-center gap-2.5 text-text font-semibold text-lg tracking-[-0.01em]">
+          <img src={logo} alt="" width="34" height="34" />
+          CreditSmart
+        </a>
+        <nav aria-label="Main" className="flex items-center gap-5 sm:gap-8 text-[15px]">
+          <a href="#results" className={link}>Results</a>
+          <a href="#limits" className={`${link} hidden sm:block`}>Limits</a>
+          <a href="#build" className={`${link} hidden sm:block`}>How it is built</a>
+          <a href="#try" className="button h-9 px-4">Try it</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" className="flex-grow">{children}</main>
+    <footer className="border-t border-white/[0.07]">
+      <div className="page py-10 flex flex-wrap justify-between gap-x-10 gap-y-4">
+        <p>A portfolio project, not for real lending decisions</p>
+        <p className="flex flex-wrap gap-x-6 gap-y-2">
+          <span className="text-text">Ansuman Panda</span>
+          <a className="underline underline-offset-4 decoration-white/30 hover:text-text" href="https://github.com/Ansuman11055">GitHub</a>
+          <a className="underline underline-offset-4 decoration-white/30 hover:text-text" href="https://www.linkedin.com/in/ansuman11055">LinkedIn</a>
+        </p>
+      </div>
+    </footer>
+  </div>
+);

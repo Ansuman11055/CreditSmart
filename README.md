@@ -2,43 +2,58 @@
 
 [![Tests](https://github.com/Ansuman11055/CreditSmart/actions/workflows/tests.yml/badge.svg)](https://github.com/Ansuman11055/CreditSmart/actions/workflows/tests.yml)
 
-Scores how risky a loan applicant is and shows which inputs pushed the score up or down.
+A machine learning project that predicts which loans will default and explains every score. The loans it rates riskiest default 5 times as often as the ones it rates safest.
 
-A Random Forest trained on 50,000 Lending Club loans, served by FastAPI, explained with SHAP, with a React dashboard. This is a portfolio project. Do not use it for real lending decisions.
+![Default rate across the 10,000 test loans, climbing from 4.6% for the safest 1,000 to 24.6% for the riskiest](docs/results.png)
 
 ## Results
 
-Measured on 10,000 loans the model never saw. The decision threshold was chosen on a separate validation set.
+Measured on 10,000 Lending Club loans the model never saw:
 
-| Metric | Test |
+| Measure | Result |
 |---|---|
-| ROC-AUC | 0.633 |
-| PR-AUC | 0.196 (random guessing: 0.128) |
-| Recall / precision at 0.52 | 0.47 / 0.19 |
+| ROC-AUC (guessing: 0.5) | 0.633, 95% range 0.615 to 0.649 |
+| PR-AUC (guessing: 0.128) | 0.196 |
+| Defaults caught at the chosen threshold | 47%, with 19% precision |
 
-The score is modest at separating good loans from bad ones, but it ranks them in the right order:
+I compared three models on a separate validation set:
 
-| Risk score | Test loans | Actually defaulted |
+| Model | ROC-AUC | 95% range |
 |---|---|---|
-| up to 0.40 | 1,907 | 6% |
-| 0.40 to 0.50 | 4,102 | 11% |
-| 0.50 to 0.60 | 3,288 | 16% |
-| above 0.60 | 703 | 26% |
+| Logistic regression | 0.630 | 0.614 to 0.646 |
+| Gradient boosting | 0.646 | 0.630 to 0.662 |
+| Random forest (in use) | 0.639 | 0.623 to 0.654 |
 
-Every endpoint applies the same policy ([app/core/policy.py](app/core/policy.py)): approve below 0.40, manual review from 0.40 to 0.50, reject from 0.50 up. On the test loans that approves 19% of applicants, of whom 6% defaulted, against 13% overall. I set these cut-offs after looking at the test table above, so treat those figures as slightly optimistic.
+The ranges overlap, so this data cannot say which is best. That points at the inputs, not the algorithm.
 
-I compared logistic regression, Random Forest and gradient boosting on the validation set. All landed between 0.63 and 0.645 ROC-AUC, so the limit is the data, not the algorithm.
+## How it works
+
+1. **Prepare:** 50,000 loans are split into training, validation and test sets before anything is fitted, so test data cannot leak into training ([src/preprocess.py](src/preprocess.py)).
+2. **Train:** balanced class weights handle the 12.8% default rate. The threshold is chosen on the validation set ([src/train.py](src/train.py)).
+3. **Measure:** bootstrap ranges, default rate by risk group and a model comparison are saved to [models/evaluation.json](models/evaluation.json), which the website reads ([src/evaluate.py](src/evaluate.py)).
+4. **Explain:** SHAP splits each score into the effect of all 12 inputs, and the effects add up to the score ([app/ml/ml_inference.py](app/ml/ml_inference.py)).
+5. **Decide:** every endpoint approves below 0.40, sends 0.40 to 0.50 to a person and rejects from 0.50 up ([app/core/policy.py](app/core/policy.py)).
+
+![One applicant's score with the effect of each input](docs/score.png)
 
 ## Limitations
 
-- **The credit score in the data is synthetic.** Lending Club's public file has none, so it is a formula over other columns plus noise ([data/README.md](data/README.md)).
+- **The credit scores are made up.** Lending Club's public file had none, so they come from a formula over other columns plus noise ([data/README.md](data/README.md)).
 - **Loans still being repaid count as "not defaulted"**, which hides some future defaults.
-- **The risk score is relative, not a probability.** Training balances the classes, so 0.56 does not mean a 56% chance of default.
-- **Sign-in is a demo.** Accounts live only in the browser, and the API has no authentication.
+- **The score is a ranking, not a probability.** Training balances the classes, so 0.56 does not mean a 56% chance of default.
+- **I set the approval cut-offs after seeing the test results**, so the default rates per decision are slightly optimistic.
+- **It is an open demo.** There are no accounts, and anyone who can reach the API can use it.
 
 ## Run it
 
-Needs Python 3.12 or newer and Node 20 or newer.
+With Docker, the site and API run as one app at http://localhost:7860, using about 200 MB of memory:
+
+```bash
+docker build -t creditsmart .
+docker run -p 7860:7860 creditsmart
+```
+
+For development you need Python 3.12 or newer and Node 20 or newer:
 
 ```bash
 python -m venv .venv
@@ -54,36 +69,38 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The interactive API docs are at http://localhost:8000/api/v1/docs.
+Open http://localhost:3000. Interactive API docs are at http://localhost:8000/api/v1/docs.
+
+## Put it online
+
+The page runs on Netlify and the model on Render, both on free plans. The page opens at once. The model sleeps after 15 minutes without visitors, so the first score can take a minute.
+
+1. **Render:** choose New, then Blueprint, and pick this repository. It reads `render.yaml`. For `CORS_ORIGINS`, enter the address the page will have, such as `https://your-site.netlify.app`.
+2. **Netlify:** import this repository. It reads `netlify.toml`. Before the first deploy, add the environment variable `VITE_API_BASE_URL` with the Render address, such as `https://creditsmart-api.onrender.com`.
+3. If Netlify gives the page a different address, change `CORS_ORIGINS` on Render to match.
+
+The Render address also serves the whole site by itself. Each visitor can score 30 applicants a minute, so one person cannot use up the free server.
 
 ## API
 
 | Endpoint | Returns |
 |---|---|
-| `POST /api/v1/predict` | Risk score, risk level and every input's contribution |
+| `POST /api/v1/predict` | Score, decision and every input's effect |
 | `POST /api/v1/explain` | Top factors raising and lowering the risk |
 | `POST /api/v1/decision` | Score, explanation and policy decision together |
 | `POST /api/v1/advice` | The decision plus plain-language advice |
-| `GET /api/v1/health` | Whether the trained model is loaded |
+| `GET /api/v1/ready` | Whether the trained model is loaded |
 
-If the model files cannot be loaded, the API falls back to a rule-based score and reports it in `model_version`.
+If the model files cannot be loaded, the API falls back to a rule-based score and says so in `model_version`.
 
 ## Retrain and test
 
 ```bash
-python -m src.train
+python -m src.train      # train, measure and save the model
+python -m src.evaluate   # measure the saved model again
 pytest tests
 ```
 
-Training writes `model.joblib`, `preprocessor.joblib` and `shap_explainer.joblib` together. They must come from the same run and the scikit-learn version in `requirements.txt`.
+## Licence
 
-## Layout
-
-```
-app/          FastAPI service: endpoints, model serving, SHAP, policy rules
-src/*.py      Preprocessing and training
-src/lib, src/hooks, components, pages    React dashboard
-models/       Trained model, preprocessor and SHAP explainer
-data/         Training data and how it was prepared
-tests/        Backend tests
-```
+[MIT](LICENSE)

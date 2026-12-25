@@ -304,11 +304,11 @@ def transform_backend_to_frontend(backend_response: dict, request: CreditRiskReq
     if risk_level == "Low":
         recommendation = "Approve loan with competitive interest rate. Strong candidate for favorable terms."
     elif risk_level == "Medium":
-        recommendation = "Approve with standard terms. Monitor closely and consider standard interest rate."
+        recommendation = "Send to an underwriter for manual review before deciding."
     elif risk_level == "High":
-        recommendation = "Exercise caution. Consider approval with higher interest rate or require additional collateral."
+        recommendation = "Decline at this amount. The applicant can reapply after improving the main risk factors."
     else:  # Critical
-        recommendation = "Recommend decline or require substantial additional guarantees before approval."
+        recommendation = "Decline. The risk score is far above the approval cut-off."
     
     return RiskAnalysis(
         score=score,
@@ -324,7 +324,7 @@ def transform_backend_to_frontend(backend_response: dict, request: CreditRiskReq
 # ═══════════════════════════════════════════════════════════════════════
 
 @router.post("/risk-analysis", response_model=RiskAnalysis, tags=["frontend-adapter"])
-async def analyze_risk(profile: FinancialProfile) -> RiskAnalysis:
+def analyze_risk(profile: FinancialProfile) -> RiskAnalysis:
     """Frontend-compatible risk analysis endpoint.
     
     This adapter endpoint bridges frontend and backend:

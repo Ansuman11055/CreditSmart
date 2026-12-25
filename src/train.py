@@ -178,7 +178,7 @@ class CreditRiskTrainer:
             y_train: Training labels
             model_params: Model hyperparameters (uses registry defaults if None)
         """
-        logger.info("\\n" + "="*70)
+        logger.info("\n" + "="*70)
         logger.info("STEP 2: Training Model")
         logger.info("="*70)
         
@@ -200,7 +200,7 @@ class CreditRiskTrainer:
         
         # Create and train model from registry
         self.model = self.registry.get_model(self.model_name, params)
-        logger.info("\\nTraining model...")
+        logger.info("\nTraining model...")
         self.model.fit(X_train, y_train)
         
         logger.info(f"✓ Training complete")
@@ -707,7 +707,7 @@ class CreditRiskTrainer:
         Returns:
             Dictionary of metrics
         """
-        logger.info("\\n" + "="*70)
+        logger.info("\n" + "="*70)
         logger.info("STEP 3: Evaluating Model")
         logger.info("="*70)
         
@@ -723,7 +723,7 @@ class CreditRiskTrainer:
         y_pred = (y_pred_proba >= optimal_threshold).astype(int)
         
         # Log threshold optimization results
-        logger.info("\\n" + "-"*70)
+        logger.info("\n" + "-"*70)
         logger.info("THRESHOLD OPTIMIZATION")
         logger.info("-"*70)
         logger.info(f"Optimal Threshold: {optimal_threshold:.2f} (evaluated range: 0.1 to 0.9)")
@@ -744,10 +744,10 @@ class CreditRiskTrainer:
         # Log metrics (industry credit risk evaluation standards)
         logger.info(f"\n{dataset_name} Set Performance:")
         logger.info("="*70)
-        logger.info("\\n📊 PRIMARY METRIC (Industry Standard for Credit Risk):")
+        logger.info("\n📊 PRIMARY METRIC (Industry Standard for Credit Risk):")
         logger.info(f"   ROC-AUC:  {metrics['roc_auc']:.4f}  ← Discrimination ability across all thresholds")
         
-        logger.info("\\n📈 SECONDARY METRICS (Critical for Imbalanced Data):")
+        logger.info("\n📈 SECONDARY METRICS (Critical for Imbalanced Data):")
         logger.info(f"   PR-AUC:   {metrics['pr_auc']:.4f}  ← Precision-Recall trade-off (robust to class imbalance)")
         
         # Recall with threshold warning
@@ -756,23 +756,23 @@ class CreditRiskTrainer:
         logger.info(f"   Recall:   {recall_value:.4f}  ← Default detection rate at {optimal_threshold:.2f} threshold  [{recall_status}]")
         
         if recall_value < 0.3:
-            logger.warning("\\n" + "!"*70)
+            logger.warning("\n" + "!"*70)
             logger.warning("⚠️  CRITICAL: Recall below 0.30 threshold!")
             logger.warning(f"   Current recall: {recall_value:.1%} of defaults are being detected")
             logger.warning("   Risk: Missing {:.1%} of actual defaults may result in significant losses".format(1 - recall_value))
             logger.warning("   Recommendation: Adjust decision threshold or retrain with cost-sensitive learning")
-            logger.warning("!"*70 + "\\n")
+            logger.warning("!"*70 + "\n")
         
-        logger.info("\\n📉 SUPPORTING METRICS:")
+        logger.info("\n📉 SUPPORTING METRICS:")
         logger.info(f"   Precision: {metrics['precision']:.4f}  ← Positive predictive value")
         logger.info(f"   F1 Score:  {metrics['f1_score']:.4f}  ← Harmonic mean of precision & recall")
         logger.info(f"   Accuracy:  {metrics['accuracy']:.4f}  (⚠️  Not recommended for imbalanced credit data)")
         
         # Detailed classification report
-        logger.info("\\n" + "-"*70)
+        logger.info("\n" + "-"*70)
         logger.info("Detailed Classification Report:")
         logger.info("-"*70)
-        logger.info("\\n" + classification_report(y_test, y_pred, target_names=["No Default", "Default"]))
+        logger.info("\n" + classification_report(y_test, y_pred, target_names=["No Default", "Default"]))
         
         return metrics
     
@@ -792,7 +792,7 @@ class CreditRiskTrainer:
             X_train: Training features (required for SHAP)
             compute_shap: Whether to compute and save SHAP explainer
         """
-        logger.info("\\n" + "="*70)
+        logger.info("\n" + "="*70)
         logger.info("STEP 4: Saving Artifacts")
         logger.info("="*70)
         
@@ -860,7 +860,7 @@ class CreditRiskTrainer:
         else:
             logger.warning(f"Preprocessing artifacts not found at {preprocessor_path}")
         
-        logger.info("\\n" + "="*70)
+        logger.info("\n" + "="*70)
         logger.info("✓ Training Pipeline Complete!")
         logger.info("="*70)
     
@@ -878,12 +878,12 @@ class CreditRiskTrainer:
         Returns:
             Dictionary of evaluation metrics
         """
-        logger.info("\\n" + "="*70)
+        logger.info("\n" + "="*70)
         logger.info("CREDIT RISK MODEL TRAINING PIPELINE")
         logger.info("="*70)
         logger.info(f"Schema version: {SCHEMA_VERSION}")
         logger.info(f"Random state: {self.random_state}")
-        logger.info("\\n")
+        logger.info("\n")
         
         # Load and preprocess
         X_train, y_train, X_val, y_val, X_test, y_test = self.load_and_preprocess_data(raw_filename)
@@ -892,13 +892,13 @@ class CreditRiskTrainer:
         self.train_model(X_train, y_train, model_params)
         
         # Evaluate on validation set
-        logger.info("\\n" + "="*70)
+        logger.info("\n" + "="*70)
         logger.info("VALIDATION SET EVALUATION")
         logger.info("="*70)
         val_metrics = self.evaluate_model(X_val, y_val, dataset_name="Validation")
         
         # Evaluate on test set
-        logger.info("\\n" + "="*70)
+        logger.info("\n" + "="*70)
         logger.info("TEST SET EVALUATION")
         logger.info("="*70)
         test_metrics = self.evaluate_model(
@@ -933,6 +933,13 @@ class CreditRiskTrainer:
         
         # Save (use test metrics for artifact metadata, pass X_train for SHAP)
         self.save_artifacts(test_metrics, X_train=X_train, compute_shap=True)
+        
+        # Imported here because src.evaluate also runs as a script that uses this module
+        from src.evaluate import write_evaluation
+        write_evaluation(
+            self.model, self.model_name, (X_train, y_train, X_val, y_val, X_test, y_test),
+            test_metrics, self.models_dir,
+        )
         
         return test_metrics
 
@@ -976,15 +983,15 @@ if __name__ == "__main__":
     # Train model
     try:
         metrics = train()
-        print("\\n" + "="*70)
+        print("\n" + "="*70)
         print("✓ Training complete! Metrics:")
         for metric_name, value in metrics.items():
             print(f"  {metric_name}: {value:.4f}")
         print("="*70)
     except FileNotFoundError as e:
-        print(f"\\n✗ Training failed: {e}")
-        print("\\nPlease ensure training data exists in data/raw/raw.csv")
+        print(f"\n✗ Training failed: {e}")
+        print("\nPlease ensure training data exists in data/raw/raw.csv")
     except Exception as e:
-        print(f"\\n✗ Training failed: {e}")
+        print(f"\n✗ Training failed: {e}")
         import traceback
         traceback.print_exc()
