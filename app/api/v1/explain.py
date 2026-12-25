@@ -168,7 +168,7 @@ class ExplainResponse(BaseModel):
 # ═══════════════════════════════════════════════════════════════════════
 
 @router.post("/explain", response_model=ExplainResponse, tags=["explainability"])
-async def explain_prediction(request: CreditRiskRequest) -> ExplainResponse:
+def explain_prediction(request: CreditRiskRequest) -> ExplainResponse:
     """Generate SHAP-based explanation for credit risk prediction.
     
     Phase 4A: Trust & Explainability Layer

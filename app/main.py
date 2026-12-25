@@ -29,9 +29,12 @@ FRONTEND INTEGRATION:
 ═══════════════════════════════════════════════════════════════════════
 """
 
-from fastapi import FastAPI, Request
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
 from fastapi import status
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
@@ -104,6 +107,29 @@ app.include_router(v1_router, prefix="/api/v1")
 # This provides consistent error responses with request_id tracking.
 
 register_error_handlers(app)
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# WEBSITE
+# ═══════════════════════════════════════════════════════════════════════
+# `npm run build` creates dist/. Without it (development, tests) only the API runs.
+
+DIST = Path(__file__).resolve().parent.parent / "dist"
+
+
+def serve_website(target: FastAPI, dist: Path) -> None:
+    """Serve the built site, sending its page addresses to index.html."""
+    target.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+    @target.get("/{path:path}", include_in_schema=False)
+    def website(path: str) -> FileResponse:
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not Found")
+        return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+if DIST.is_dir():
+    serve_website(app, DIST)
 
 
 # ═══════════════════════════════════════════════════════════════════════

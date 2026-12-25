@@ -631,7 +631,7 @@ async def predict_credit_risk_ux_safe(request: CreditRiskRequest) -> UXSafePredi
 
 
 @router.post("/predict/legacy", response_model=CreditRiskResponse, tags=["prediction"])
-async def predict_credit_risk(request: CreditRiskRequest) -> CreditRiskResponse:
+def predict_credit_risk(request: CreditRiskRequest) -> CreditRiskResponse:
     """[LEGACY] Predict credit risk for loan applicant.
     
     **DEPRECATED**: Use /predict endpoint for UX-safe guaranteed responses.
@@ -812,7 +812,7 @@ async def predict_credit_risk(request: CreditRiskRequest) -> CreditRiskResponse:
 
 
 @router.post("/predict/batch", response_model=list[CreditRiskResponse], tags=["prediction"])
-async def predict_credit_risk_batch(
+def predict_credit_risk_batch(
     requests: list[CreditRiskRequest]
 ) -> list[CreditRiskResponse]:
     """Predict credit risk for multiple loan applicants.

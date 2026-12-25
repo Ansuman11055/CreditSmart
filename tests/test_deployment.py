@@ -1,0 +1,42 @@
+"""What a live deployment relies on: the API serving the built website."""
+
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.core.config import Settings
+from app.main import serve_website
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture
+def site(tmp_path):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "app.js").write_text("js")
+    (tmp_path / "index.html").write_text("the site")
+    target = FastAPI()
+    serve_website(target, tmp_path)
+    return TestClient(target)
+
+
+@pytest.mark.parametrize("path", ["/", "/dashboard", "/no/such/page"])
+def test_page_addresses_load_the_site(site, path):
+    assert site.get(path).text == "the site"
+
+
+def test_assets_are_served_and_unknown_api_paths_stay_404(site):
+    assert site.get("/assets/app.js").text == "js"
+    assert site.get("/assets/missing.js").status_code == 404
+    assert site.get("/api/v1/missing").status_code == 404
+
+
+def test_files_outside_the_site_are_not_served(site):
+    assert site.get("/assets/%2e%2e/%2e%2e/secret").status_code == 404
+    assert site.get("/..%2f..%2fsecret").text == "the site"
+
+
+def test_example_settings_file_loads():
+    assert Settings(_env_file=ROOT / ".env.example").CORS_ORIGINS == ["http://localhost:3000"]

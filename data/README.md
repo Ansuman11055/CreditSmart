@@ -93,16 +93,6 @@ Options in script:
 python -m src.train
 ```
 
-## Model Performance
-
-With 50K samples:
-- **Test Accuracy**: 70.49%
-- **ROC AUC**: 62.77%
-- **Recall**: 41.45% (catches 41% of defaults)
-- **Precision**: 19.44% (19% of flagged loans actually default)
-
-Performance reflects the challenging nature of credit risk prediction with imbalanced real-world data.
-
 ## Data Splits
 
 Pipeline automatically creates:

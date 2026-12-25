@@ -112,7 +112,7 @@ class UnifiedDecisionResponse(BaseModel):
 # ═══════════════════════════════════════════════════════════════════════
 
 @router.post("/decision", response_model=UnifiedDecisionResponse, tags=["decision"])
-async def make_credit_decision(request: CreditRiskRequest) -> UnifiedDecisionResponse:
+def make_credit_decision(request: CreditRiskRequest) -> UnifiedDecisionResponse:
     """Make complete credit decision with prediction, explanation, and policy.
     
     Phase 4B: End-to-End Decision Pipeline

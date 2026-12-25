@@ -13,7 +13,7 @@ logger = structlog.get_logger(__name__)
 
 
 @router.post("/advisor", response_model=AdvisorResponse, tags=["advisor"])
-async def get_financial_advice(request: CreditRiskRequest) -> AdvisorResponse:
+def get_financial_advice(request: CreditRiskRequest) -> AdvisorResponse:
     """Generate personalized financial improvement recommendations.
     
     This endpoint analyzes the applicant's financial profile and provides

@@ -37,3 +37,17 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t creditsmart .
+      - run: docker run -d --name app --memory 512m -p 7860:7860 creditsmart
+      - name: The container serves the site and the trained model
+        run: |
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors localhost:7860/api/v1/ready | grep '"model_loaded":true'
+          curl -fsS localhost:7860/dashboard | grep '<div id="root">'
+      - if: failure()
+        run: docker logs app
