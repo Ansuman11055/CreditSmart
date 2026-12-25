@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ContributionChart } from '../components/charts';
+import { DotField, place } from '../components/DotField';
 import { Applicant, Result, scoreApplicant } from '../src/lib/api';
-import { evaluation, INPUT_NAMES } from '../src/lib/evaluation';
+import { evaluation, INPUT_NAMES, riskierThan } from '../src/lib/evaluation';
 
 type Form = Record<keyof Applicant, string>;
 
@@ -67,7 +68,7 @@ const describe = (name: string, value: string | number): string => {
   return name === 'debt_to_income_ratio' ? `${Number(value).toFixed(0)}%` : String(value);
 };
 
-const field = 'mt-1.5 w-full rounded-lg bg-dark-900 border border-white/20 px-3 py-2.5 text-white focus:border-brand-400 aria-[invalid=true]:border-red-400';
+const field = 'mt-1 w-full h-11 rounded-lg bg-paper-raised border border-ink/25 px-3 text-ink tabular-nums hover:border-ink/50 transition-colors duration-150 aria-[invalid=true]:border-debt';
 
 export const ScorePage: React.FC = () => {
   const [form, setForm] = useState<Form>(SAMPLES['Riskier applicant']);
@@ -117,45 +118,49 @@ export const ScorePage: React.FC = () => {
     : [];
   const start = score - rows.reduce((sum, r) => sum + r.points, 0);
   const { approve_below, reject_from } = evaluation.cut_offs;
+  const riskier = riskierThan(score);
   const stale = loading || !valid || error !== null;
 
   return (
-    <div className="max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-14">
-      <h1 className="font-display font-bold text-white text-3xl sm:text-5xl">Score an applicant</h1>
-      <p className="prose-text mt-4 text-lg max-w-2xl">Change anything below. The trained model scores it again and shows what moved the result.</p>
-
-      <div className="flex flex-wrap gap-3 mt-7" role="group" aria-label="Example applicants">
-        {Object.entries(SAMPLES).map(([name, sample]) => {
-          const chosen = names.every((n) => form[n] === sample[n]);
-          return (
-            <button
-              key={name} type="button" aria-pressed={chosen} onClick={() => setForm(sample)}
-              className={`rounded-lg border px-4 py-2.5 ${chosen ? 'bg-white text-black border-white' : 'border-white/25 text-slate-200 hover:border-white'}`}
-            >
-              {name}
-            </button>
-          );
-        })}
+    <div className="page pt-8 sm:pt-12 pb-20 sm:pb-28">
+      <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-8">
+        <div>
+          <h1 className="display text-[2.5rem] sm:text-6xl">Score an applicant</h1>
+          <p className="prose-text mt-4 max-w-[32rem]">Change anything below. The trained model scores it again and shows what moved the result.</p>
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Example applicants">
+          {Object.entries(SAMPLES).map(([name, sample]) => {
+            const chosen = names.every((n) => form[n] === sample[n]);
+            return (
+              <button
+                key={name} type="button" aria-pressed={chosen} onClick={() => setForm(sample)}
+                className={`rounded-lg h-11 px-4 transition-colors duration-150 ${chosen ? 'bg-ink text-paper' : 'bg-paper-deep text-ink hover:bg-[#cfd6ca]'}`}
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="grid lg:grid-cols-[5fr_7fr] gap-8 lg:gap-12 mt-8 items-start">
-        <form className="grid sm:grid-cols-2 gap-x-5 gap-y-5 order-2 lg:order-1" onSubmit={(event) => event.preventDefault()}>
+      <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 mt-10 sm:mt-12 items-start">
+        <form className="lg:col-span-4 grid grid-cols-2 gap-x-4 gap-y-5 items-end order-2 lg:order-1" onSubmit={(event) => event.preventDefault()}>
           {NUMBERS.map(({ name, unit }) => {
             const problem = problemWith(name, form[name]);
             return (
-              <div key={name}>
-                <label htmlFor={name} className="text-slate-300">{INPUT_NAMES[name]}{unit && ` (${unit})`}</label>
+              <div key={name} className="self-start h-full flex flex-col justify-end">
+                <label htmlFor={name}>{INPUT_NAMES[name]}{unit && ` (${unit})`}</label>
                 <input
                   id={name} name={name} inputMode="decimal" autoComplete="off" value={form[name]} onChange={change} className={field}
                   aria-invalid={problem !== null} aria-describedby={problem ? `${name}-problem` : undefined}
                 />
-                {problem && <p id={`${name}-problem`} className="text-red-300 mt-1.5">{problem}</p>}
+                {problem && <p id={`${name}-problem`} className="text-debt mt-1">{problem}</p>}
               </div>
             );
           })}
           {CHOICES.map(({ name, options }) => (
-            <div key={name}>
-              <label htmlFor={name} className="text-slate-300">{INPUT_NAMES[name]}</label>
+            <div key={name} className={name === 'purpose' ? 'col-span-2' : ''}>
+              <label htmlFor={name}>{INPUT_NAMES[name]}</label>
               <select id={name} name={name} value={form[name]} onChange={change} className={field}>
                 {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
@@ -163,43 +168,47 @@ export const ScorePage: React.FC = () => {
           ))}
         </form>
 
-        <section aria-label="Result" className="bg-dark-800 rounded-xl p-5 sm:p-8 order-1 lg:order-2 min-w-0">
+        <section aria-label="Result" className="lg:col-span-8 bg-paper-raised rounded-2xl p-5 sm:p-10 order-1 lg:order-2 min-w-0">
           {error && (
-            <div role="alert" className="mb-6 text-red-300">
+            <div role="alert" className="mb-6 text-debt">
               {error}{' '}
-              <button type="button" className="underline underline-offset-4 text-white" onClick={() => setAttempt(attempt + 1)}>Try again</button>
+              <button type="button" className="text-link" onClick={() => setAttempt(attempt + 1)}>Try again</button>
             </div>
           )}
-          {!result && !error && <p className="text-slate-300 py-20 text-center">Loading the model. The first score can take a minute if the server was asleep.</p>}
+          {!result && !error && <p className="py-20 text-center">Loading the model. The first score can take a minute if the server was asleep.</p>}
           {result && (
-            <div className={`transition-opacity motion-reduce:transition-none ${stale ? 'opacity-50' : ''}`} aria-busy={loading}>
-              <p aria-live="polite" className="flex flex-wrap items-baseline justify-between gap-x-6">
-                <span className="text-2xl sm:text-3xl font-medium text-white">{ACTIONS[result.action]}</span>
-                <span className="text-slate-300"><span className="text-4xl sm:text-5xl font-semibold text-white">{score.toFixed(0)}</span> risk out of 100</span>
+            <div className={`transition-opacity duration-150 motion-reduce:transition-none ${stale ? 'opacity-50' : ''}`} aria-busy={loading}>
+              <p aria-live="polite" className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+                <span className="heading">{ACTIONS[result.action]}</span>
+                <span className="text-lg"><span className="text-ink font-medium tabular-nums">{score.toFixed(0)} out of 100</span>, {riskier < 0.5 ? 'safer' : 'riskier'} than {Math.floor(Math.max(riskier, 1 - riskier) * 100)}% of test loans</span>
               </p>
 
-              <div className="relative mt-6 mb-9" aria-hidden="true">
-                <div className="flex gap-0.5 h-3">
-                  <div className="rounded-l bg-slate-600" style={{ width: `${approve_below * 100}%` }} />
-                  <div className="bg-slate-500" style={{ width: `${(reject_from - approve_below) * 100}%` }} />
-                  <div className="rounded-r bg-slate-400 flex-1" />
+              <div className="mt-14">
+                <DotField cut={reject_from * 100} className="h-40 sm:h-52" label={`This applicant among ${evaluation.loans.test.toLocaleString()} test loans, placed by predicted risk`}>
+                  <div className="absolute inset-y-0 left-0 w-full pointer-events-none transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `translateX(${place(score)})` }}>
+                    <div className="absolute inset-y-0 -left-px w-0.5 bg-ink" />
+                    <div className="absolute -top-8 left-0 h-8 flex items-center rounded-lg bg-ink text-paper px-2.5 text-sm font-medium whitespace-nowrap" style={{ transform: `translateX(-${place(score)})` }}>Applicant</div>
+                  </div>
+                </DotField>
+                <div className="flex gap-1 mt-2 text-ink text-sm sm:text-base" aria-hidden="true">
+                  <span className="border-t-4 border-ink/20 pt-2" style={{ width: place(approve_below * 100) }}>Approve</span>
+                  <span className="border-t-4 border-ink/40 pt-2" style={{ width: `calc(${place(reject_from * 100)} - ${place(approve_below * 100)})` }}>Review</span>
+                  <span className="border-t-4 border-ink pt-2 flex-1">Reject</span>
                 </div>
-                <div className="absolute -top-1.5 w-1.5 h-6 -ml-[3px] rounded bg-white outline outline-2 outline-dark-800 transition-[left] duration-300 motion-reduce:transition-none" style={{ left: `${score}%` }} />
-                <span className="absolute top-5 left-0 text-slate-400">Approve</span>
-                <span className="absolute top-5 -translate-x-1/2 text-slate-400" style={{ left: `${(approve_below + reject_from) * 50}%` }}>Review</span>
-                <span className="absolute top-5 right-0 text-slate-400">Reject</span>
               </div>
 
               {explained ? (
                 <>
-                  <h2 className="text-xl font-medium text-white pt-4">What moved the score</h2>
-                  <p className="prose-text mt-1 mb-5">
-                    A typical loan starts at {start.toFixed(0)}. These add up to {score.toFixed(0)}.
-                  </p>
+                  <div className="mt-12 mb-6 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+                    <h2 className="text-2xl font-medium text-ink">What moved the score</h2>
+                    <p>
+                      A typical loan starts at {start.toFixed(0)}. Inputs <span className="text-debt font-medium">raise</span> or <span className="text-safe font-medium">lower</span> it to {score.toFixed(0)}.
+                    </p>
+                  </div>
                   <ContributionChart rows={rows} />
                 </>
               ) : (
-                <p className="text-slate-300">The trained model is not available, so a simple rule-based score is shown without a breakdown.</p>
+                <p className="mt-10">The trained model is not available, so a simple rule-based score is shown without a breakdown.</p>
               )}
             </div>
           )}

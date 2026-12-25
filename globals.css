@@ -1,35 +1,82 @@
+@import '@fontsource-variable/archivo/wdth.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  html {
-    color-scheme: dark;
+  body {
+    @apply bg-paper text-ink-soft font-sans antialiased;
   }
 
-  body {
-    @apply bg-dark-900 text-slate-300 font-sans antialiased;
+  ::selection {
+    @apply bg-ink text-paper;
   }
 
   :focus-visible {
-    @apply outline outline-2 outline-offset-2 outline-brand-400;
+    @apply outline outline-2 outline-offset-2 outline-ink;
   }
 }
 
 @layer components {
+  .page {
+    @apply mx-auto w-full max-w-[1296px] px-5 sm:px-8;
+  }
+
+  .display {
+    @apply text-ink font-medium text-balance;
+    font-stretch: 112%;
+    letter-spacing: -0.03em;
+    line-height: 1.03;
+  }
+
   .heading {
-    @apply font-display font-bold text-white text-3xl sm:text-4xl leading-tight text-balance;
+    @apply text-ink font-medium text-3xl sm:text-[2.75rem] text-balance;
+    font-stretch: 108%;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
   }
 
   .prose-text {
-    @apply text-slate-300 leading-relaxed text-pretty;
+    @apply text-lg leading-7 text-pretty;
   }
 
   .button {
-    @apply inline-block rounded-lg bg-white text-black font-medium px-6 py-3.5 hover:bg-slate-200 transition-colors;
+    @apply inline-flex items-center h-12 rounded-lg bg-ink text-paper font-medium px-5 hover:bg-[#2b3d34] active:scale-[0.98] transition-[background-color,transform] duration-150;
   }
 
   .text-link {
-    @apply text-white underline underline-offset-4 decoration-white/40 hover:decoration-white;
+    @apply text-ink underline underline-offset-4 decoration-ink/40 hover:decoration-ink transition-colors duration-150;
+  }
+
+  /* A range input stretched over a chart: the whole chart is the track */
+  .cut-range {
+    @apply absolute inset-y-0 z-[1] m-0 appearance-none bg-transparent cursor-ew-resize touch-pan-y opacity-0;
+    left: -22px;
+    width: calc(100% + 44px);
+  }
+
+  .cut-range::-webkit-slider-runnable-track {
+    height: 100%;
+  }
+
+  .cut-range::-webkit-slider-thumb {
+    @apply appearance-none;
+    width: 44px;
+    height: 100%;
+  }
+
+  .cut-range::-moz-range-track {
+    height: 100%;
+  }
+
+  .cut-range::-moz-range-thumb {
+    width: 44px;
+    height: 100%;
+    border: 0;
+  }
+
+  .cut-range:focus-visible ~ .cut-line .cut-handle {
+    @apply outline outline-2 outline-offset-2 outline-ink;
   }
 }

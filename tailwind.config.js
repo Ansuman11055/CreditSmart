@@ -1,33 +1,19 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './*.tsx', './{components,pages,src}/**/*.{ts,tsx}'],
-  darkMode: 'class',
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
-        display: ['Space Grotesk', 'sans-serif'],
+        sans: ['Archivo Variable', 'system-ui', 'sans-serif'],
       },
+      // Ledger paper, ink, and red ink. Red only ever means default or a push towards it.
       colors: {
-        brand: {
-          50: '#f0f9ff',
-          100: '#e0f2fe',
-          200: '#bae6fd',
-          300: '#7dd3fc',
-          400: '#38bdf8',
-          500: '#0ea5e9',
-          600: '#0284c7',
-          700: '#0369a1',
-          800: '#075985',
-          900: '#0c4a6e',
-          950: '#082f49',
-        },
-        dark: {
-          900: '#0a0a0b',
-          800: '#121214',
-          700: '#1c1c1f',
-        }
+        paper: { DEFAULT: '#edf0e8', raised: '#f8f9f4', deep: '#dfe4d9' },
+        ink: { DEFAULT: '#16241d', soft: '#45544b', muted: '#5b6a61' },
+        debt: { DEFAULT: '#c4301c', pale: '#e3a598' },
+        safe: '#0b7d60',
       },
-    }
-  }
+      transitionTimingFunction: { DEFAULT: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    },
+  },
 };

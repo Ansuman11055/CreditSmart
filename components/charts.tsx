@@ -1,94 +1,59 @@
-import React, { useState } from 'react';
-import { evaluation, INPUT_NAMES, MODEL_NAMES, percent } from '../src/lib/evaluation';
-
-// Checked for contrast and colour blindness on the #121214 panels
-const BLUE = '#3987e5';
-const RED = '#e66767';
-
-const Figure: React.FC<{ title: string; note?: string; children: React.ReactNode }> = ({ title, note, children }) => (
-  <figure className="min-w-0 bg-dark-800 rounded-xl p-5 sm:p-8">
-    <figcaption className="mb-6">
-      <div className="text-lg font-medium text-white">{title}</div>
-      {note && <div className="text-slate-400 mt-1">{note}</div>}
-    </figcaption>
-    {children}
-  </figure>
-);
+import React from 'react';
+import { atCutOff, evaluation, INPUT_NAMES, MODEL_NAMES, percent } from '../src/lib/evaluation';
 
 export const TenthsChart: React.FC = () => {
   const rates = evaluation.default_rate_by_tenth;
   const top = Math.max(...rates);
+  const group = (evaluation.loans.test / rates.length).toLocaleString();
   return (
-    <Figure
-      title="Loans that defaulted, by predicted risk"
-      note={`${evaluation.loans.test.toLocaleString()} test loans in ten equal groups, safest to riskiest`}
-    >
-      <ol className="flex items-end gap-1 sm:gap-2 h-64" aria-label="Default rate in each tenth, safest first">
-        {rates.map((rate, i) => (
-          <li key={i} className="group flex-1 min-w-0 h-full flex flex-col justify-end items-center">
-            <span className={`text-xs sm:text-sm tabular-nums text-slate-200 mb-2 ${i === 0 || i === 9 ? '' : 'opacity-0 group-hover:opacity-100'}`}>
-              {percent(rate, 1)}
-            </span>
-            <div className="w-full max-w-6 rounded-t" style={{ height: `${(rate / top) * 82}%`, background: BLUE }} />
-          </li>
-        ))}
+    <figure className="min-w-0">
+      <ol className="flex items-end gap-1 sm:gap-3 h-72 sm:h-96" aria-label="Default rate in each tenth of the test loans, safest first">
+        {rates.map((rate, i) => {
+          const end = i === 0 || i === rates.length - 1;
+          return (
+            <li key={i} className="flex-1 min-w-0 h-full flex flex-col justify-end">
+              <span className={`tabular-nums mb-2 whitespace-nowrap ${i === rates.length - 1 ? 'self-end' : ''} ${end ? 'text-ink font-medium text-base sm:text-2xl' : 'text-[11px] sm:text-base'}`}>
+                {percent(rate, end ? 1 : 0)}
+              </span>
+              <div className={`rounded-t ${end ? 'bg-debt' : 'bg-debt-pale'}`} style={{ height: `${(rate / top) * 86}%` }} />
+            </li>
+          );
+        })}
       </ol>
-      <div className="flex justify-between border-t border-white/20 pt-3 text-slate-400">
-        <span>Safest tenth</span>
-        <span>Riskiest tenth</span>
-      </div>
-    </Figure>
+      <figcaption className="flex justify-between border-t border-ink/30 pt-3">
+        <span>Safest {group} loans</span>
+        <span>Riskiest {group}</span>
+      </figcaption>
+    </figure>
   );
 };
 
-export const RocChart: React.FC = () => {
-  const points = evaluation.roc;
-  const [at, setAt] = useState<number | null>(null);
-  const x = (v: number) => 44 + v * 340;
-  const y = (v: number) => 350 - v * 340;
-  const point = at === null ? null : points[at];
-  const move = (event: React.PointerEvent<SVGSVGElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const share = (((event.clientX - box.left) / box.width) * 400 - 44) / 340;
-    setAt(Math.round(Math.min(1, Math.max(0, share)) * (points.length - 1)));
-  };
+export const RocChart: React.FC<{ cut: number }> = ({ cut }) => {
+  const { caughtShare, wrongedShare } = atCutOff(cut);
+  const x = (v: number) => 40 + v * 352;
+  const y = (v: number) => 364 - v * 352;
+  const curve = evaluation.roc.map(([a, b]) => `${x(a)},${y(b)}`).join(' ');
   return (
-    <Figure title="Defaults caught against false alarms" note="Every possible cut-off on the test loans">
-      <svg
-        viewBox="0 0 400 396"
-        className="w-full max-w-md mx-auto touch-pan-y"
-        role="img"
-        aria-label={`ROC curve with an area of ${evaluation.roc_auc.toFixed(3)}. Random guessing gives 0.5.`}
-        onPointerMove={move}
-        onPointerLeave={() => setAt(null)}
-      >
-        {[0, 0.5, 1].map((tick) => (
-          <g key={tick} fill="#94a3b8" fontSize="13">
-            <line x1={x(0)} x2={x(1)} y1={y(tick)} y2={y(tick)} stroke="#2a2a2e" />
-            <text x={36} y={y(tick) + 4} textAnchor="end">{tick * 100}</text>
-            <text x={x(tick)} y={370} textAnchor={tick === 1 ? 'end' : 'middle'}>{tick * 100}</text>
-          </g>
-        ))}
-        <text x={x(0.5)} y={392} textAnchor="middle" fill="#94a3b8" fontSize="13">% of good loans flagged by mistake</text>
-        <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="6 4" />
-        <text x={x(0.66)} y={y(0.54)} fill="#94a3b8" fontSize="13">Guessing</text>
-        <polyline
-          points={points.map(([a, b]) => `${x(a)},${y(b)}`).join(' ')}
-          fill="none" stroke={BLUE} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"
-        />
-        {point && (
-          <>
-            <line x1={x(point[0])} x2={x(point[0])} y1={y(0)} y2={y(1)} stroke="#64748b" />
-            <circle cx={x(point[0])} cy={y(point[1])} r="5" fill={BLUE} stroke="#121214" strokeWidth="2" />
-          </>
-        )}
-      </svg>
-      <p className="text-slate-300 mt-4 min-h-12">
-        {point
-          ? `Catching ${percent(point[1])} of defaults means wrongly flagging ${percent(point[0])} of good loans.`
-          : 'Up the side: % of defaults caught. Point at the curve to read it.'}
-      </p>
-    </Figure>
+    <svg
+      viewBox="0 0 400 408" className="w-full"
+      role="img" aria-label={`ROC curve with an area of ${evaluation.roc_auc.toFixed(3)}. Random guessing gives 0.5.`}
+    >
+      {[0, 0.5, 1].map((tick) => (
+        <g key={tick} className="fill-ink-muted" fontSize="13">
+          <line x1={x(0)} x2={x(1)} y1={y(tick)} y2={y(tick)} className="stroke-ink/15" />
+          <text x={32} y={y(tick) + 4} textAnchor="end">{tick * 100}</text>
+          <text x={x(tick)} y={383} textAnchor={tick === 1 ? 'end' : 'middle'}>{tick * 100}</text>
+        </g>
+      ))}
+      <text x={x(0.5)} y={403} textAnchor="middle" fontSize="13" className="fill-ink-soft">% of good loans turned away</text>
+      <text x={x(0) + 8} y={y(1) + 18} fontSize="13" className="fill-ink-soft">% of defaults caught</text>
+      <polygon points={`${x(0)},${y(0)} ${curve}`} className="fill-debt/10" />
+      <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} className="stroke-ink-muted" strokeWidth="1.5" />
+      <text x={x(0.62)} y={y(0.52)} fontSize="13" className="fill-ink-soft">Guessing</text>
+      <polyline points={curve} fill="none" className="stroke-debt" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <line x1={x(wrongedShare)} x2={x(wrongedShare)} y1={y(0)} y2={y(caughtShare)} className="stroke-ink" strokeWidth="1.5" />
+      <circle cx={x(wrongedShare)} cy={y(caughtShare)} r="7" className="fill-ink stroke-paper" strokeWidth="2.5" />
+    </svg>
   );
 };
 
@@ -97,48 +62,46 @@ export const CandidatesChart: React.FC = () => {
   const high = 0.68;
   const at = (v: number) => `${((v - low) / (high - low)) * 100}%`;
   return (
-    <Figure title="ROC-AUC on the validation loans" note="The line shows the 95% range">
-      <ul className="space-y-6">
-        {evaluation.candidates.map((c) => (
-          <li key={c.model}>
-            <div className="flex justify-between text-slate-200 mb-2">
-              <span>{MODEL_NAMES[c.model]}{c.model === evaluation.model && <span className="text-slate-400"> (in use)</span>}</span>
-              <span className="tabular-nums">{c.roc_auc.toFixed(3)}</span>
-            </div>
-            <div className="relative h-4" title={`95% range ${c.interval[0].toFixed(3)} to ${c.interval[1].toFixed(3)}`}>
-              <div className="absolute inset-x-0 top-1/2 h-px bg-white/10" />
-              <div
-                className="absolute top-1/2 h-0.5 -translate-y-1/2"
-                style={{ left: at(c.interval[0]), width: `calc(${at(c.interval[1])} - ${at(c.interval[0])})`, background: BLUE }}
-              />
-              <div
-                className="absolute top-1/2 w-3.5 h-3.5 rounded-full border-2 border-dark-800 -translate-x-1/2 -translate-y-1/2"
-                style={{ left: at(c.roc_auc), background: BLUE }}
-              />
-            </div>
-          </li>
-        ))}
+    <figure className="min-w-0">
+      <figcaption className="mb-8">ROC-AUC on the validation loans, with the 95% range</figcaption>
+      <ul className="space-y-7">
+        {evaluation.candidates.map((c) => {
+          const used = c.model === evaluation.model;
+          return (
+            <li key={c.model}>
+              <div className="flex justify-between gap-4 text-ink text-lg sm:text-xl">
+                <span className={used ? 'font-medium' : ''}>{MODEL_NAMES[c.model]}{used && ', in use'}</span>
+                <span className="tabular-nums font-medium">{c.roc_auc.toFixed(3)}</span>
+              </div>
+              <div className="relative h-6 mt-2" role="img" aria-label={`95% range ${c.interval[0].toFixed(3)} to ${c.interval[1].toFixed(3)}`}>
+                <div className="absolute inset-x-0 inset-y-2 bg-ink/10 rounded" />
+                <div
+                  className={`absolute inset-y-2 rounded ${used ? 'bg-ink' : 'bg-[#93a398]'}`}
+                  style={{ left: at(c.interval[0]), width: `${((c.interval[1] - c.interval[0]) / (high - low)) * 100}%` }}
+                />
+                <div className="absolute inset-y-0 w-1.5 -ml-[3px] rounded-sm bg-ink outline outline-2 outline-paper" style={{ left: at(c.roc_auc) }} />
+              </div>
+            </li>
+          );
+        })}
       </ul>
-      <div className="flex justify-between text-slate-400 tabular-nums mt-4"><span>{low.toFixed(2)}</span><span>{high.toFixed(2)}</span></div>
-    </Figure>
+      <div className="flex justify-between text-ink-muted tabular-nums mt-3"><span>{low.toFixed(2)}</span><span>{high.toFixed(2)}</span></div>
+    </figure>
   );
 };
 
-export const InfluenceChart: React.FC = () => {
+/** Type size carries the ranking, so the list needs no bars. */
+export const InfluenceList: React.FC = () => {
   const rows = Object.entries(evaluation.influence);
   const top = rows[0][1];
   return (
-    <Figure title="Share of influence on the score" note="Average size of each input's SHAP value">
-      <ul className="space-y-2.5">
-        {rows.map(([name, share]) => (
-          <li key={name} className="grid grid-cols-[1fr_1fr_2.5rem] sm:grid-cols-[13.5rem_1fr_2.5rem] items-center gap-3">
-            <span className="text-slate-200">{INPUT_NAMES[name]}</span>
-            <span className="h-4 rounded-r" style={{ width: `${(share / top) * 100}%`, background: BLUE }} />
-            <span className="tabular-nums text-right text-slate-300">{percent(share)}</span>
-          </li>
-        ))}
-      </ul>
-    </Figure>
+    <ol className="flex flex-wrap items-baseline gap-x-8 sm:gap-x-12 gap-y-4 sm:gap-y-6">
+      {rows.map(([name, share]) => (
+        <li key={name} className="text-ink leading-none tracking-[-0.01em]" style={{ fontSize: `min(${1 + (share / top) * 0.7}rem + ${(share / top) * 2}vw, ${1 + (share / top) * 2.4}rem)` }}>
+          {INPUT_NAMES[name]} <span className="tabular-nums text-ink-muted">{percent(share)}</span>
+        </li>
+      ))}
+    </ol>
   );
 };
 
@@ -146,29 +109,23 @@ export const InfluenceChart: React.FC = () => {
 export const ContributionChart: React.FC<{ rows: { name: string; label: string; points: number }[] }> = ({ rows }) => {
   const top = Math.max(...rows.map((r) => Math.abs(r.points)), 0.1);
   return (
-    <div>
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-slate-300 mb-5">
-        <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-sm" style={{ background: BLUE }} />Lowers the risk</span>
-        <span className="flex items-center gap-2"><span className="w-3 h-3 rounded-sm" style={{ background: RED }} />Raises the risk</span>
-      </div>
-      <ul className="space-y-2">
-        {rows.map((r) => (
-          <li key={r.name} className="grid grid-cols-[1fr_1fr_3.25rem] sm:grid-cols-[1.2fr_1fr_3.25rem] items-center gap-3">
-            <span className="leading-tight">
-              <span className="text-slate-100">{INPUT_NAMES[r.name] ?? r.name}</span>{' '}
-              <span className="text-slate-400 whitespace-nowrap">{r.label}</span>
-            </span>
-            <span className="relative h-4">
-              <span className="absolute inset-y-[-4px] left-1/2 w-px bg-white/20" />
-              <span
-                className={`absolute inset-y-0 transition-[width] duration-300 motion-reduce:transition-none ${r.points > 0 ? 'left-1/2 rounded-r' : 'right-1/2 rounded-l'}`}
-                style={{ width: `${(Math.abs(r.points) / top) * 50}%`, background: r.points > 0 ? RED : BLUE }}
-              />
-            </span>
-            <span className="tabular-nums text-right text-slate-200">{r.points > 0 ? '+' : r.points < 0 ? '−' : ''}{Math.abs(r.points).toFixed(1)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul className="space-y-2">
+      {rows.map((r) => (
+        <li key={r.name} className="grid grid-cols-[1fr_1fr_3.25rem] sm:grid-cols-[1.2fr_1fr_3.25rem] items-center gap-3 min-h-7">
+          <span className="leading-tight">
+            <span className="text-ink">{INPUT_NAMES[r.name] ?? r.name}</span>{' '}
+            <span className="text-ink-muted whitespace-nowrap">{r.label}</span>
+          </span>
+          <span className="relative h-5">
+            <span
+              className={`absolute inset-y-0 left-1/2 w-1/2 transition-transform duration-300 motion-reduce:transition-none origin-left ${r.points > 0 ? 'bg-debt' : 'bg-safe'}`}
+              style={{ transform: `scaleX(${r.points / top})` }}
+            />
+            <span className="absolute -inset-y-1 left-1/2 w-px bg-ink/40" />
+          </span>
+          <span className="tabular-nums text-right text-ink">{r.points > 0 ? '+' : r.points < 0 ? '−' : ''}{Math.abs(r.points).toFixed(1)}</span>
+        </li>
+      ))}
+    </ul>
   );
 };

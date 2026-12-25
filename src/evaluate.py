@@ -50,6 +50,17 @@ def policy_outcomes(y, score):
     }
 
 
+def score_counts(y, score):
+    """Repaid and defaulted loans at each tenth of a point, so the site can draw every test loan."""
+    tenths = np.floor(np.round(score * 1000, 6)).astype(int)
+    first, size = int(tenths.min()), int(tenths.max() - tenths.min()) + 1
+    return {
+        "first": first,
+        "repaid": np.bincount(tenths[y == 0] - first, minlength=size).tolist(),
+        "defaulted": np.bincount(tenths[y == 1] - first, minlength=size).tolist(),
+    }
+
+
 def roc_points(y, score, points=60):
     false_alarms, caught, _ = roc_curve(y, score)
     at = np.linspace(0, 1, points)
@@ -102,6 +113,7 @@ def write_evaluation(model, model_name, splits, metrics, models_dir="models"):
         "cut_offs": {"approve_below": APPROVE_BELOW, "reject_from": REJECT_FROM},
         "policy": policy_outcomes(y_test, score),
         "default_rate_by_tenth": default_rate_by_tenth(y_test, score),
+        "score_counts": score_counts(np.asarray(y_test), score),
         "roc": roc_points(y_test, score),
         "candidates": compare_candidates(X_train, y_train, X_val, y_val),
         "influence": feature_influence(explainer, X_test),
@@ -118,4 +130,4 @@ if __name__ == "__main__":
     splits = trainer.load_and_preprocess_data()
     saved = joblib.load("models/model.joblib")
     result = write_evaluation(saved["model"], saved["model_name"], splits, saved["metrics"])
-    print(json.dumps({k: v for k, v in result.items() if k != "roc"}, indent=1))
+    print(json.dumps({k: v for k, v in result.items() if k not in ("roc", "score_counts")}, indent=1))
