@@ -76,6 +76,13 @@ def test_risk_analysis_depends_on_the_applicant():
     assert safe["factors"] != risky["factors"]
 
 
+def test_safe_applicant_is_approved_and_risky_one_rejected():
+    def action(a):
+        return client.post("/api/v1/predict/legacy", json=a).json()["recommended_action"]
+
+    assert (action(SAFE), action(RISKY)) == ("APPROVE", "REJECT")
+
+
 def test_mismatched_preprocessor_is_rejected_at_load(engine, monkeypatch):
     model = engine.model
     monkeypatch.setitem(model.__dict__, "n_features_in_", 99)
