@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DotField, HIGH, LOW, place } from '../components/DotField';
-import { REPO } from '../components/Layout';
 import { CandidatesChart, InfluenceList, RocChart, TenthsChart } from '../components/charts';
 import { atCutOff, evaluation as e, INPUT_NAMES, percent } from '../src/lib/evaluation';
 
@@ -12,12 +11,12 @@ const topInputs = Object.keys(e.influence).slice(0, 3).map((name) => INPUT_NAMES
 const REJECT = e.cut_offs.reject_from * 100;
 
 const steps = [
-  ['Prepare', 'Cleans the loans and splits them before fitting anything, so no test data leaks into training.', 'src/preprocess.py'],
-  ['Train', 'Fits the model with balanced class weights, because few loans default.', 'src/train.py'],
-  ['Measure', 'Compares candidates, adds 95% ranges and writes the numbers on this page.', 'src/evaluate.py'],
-  ['Explain', 'Uses SHAP to split each score into the effect of every input.', 'app/ml/ml_inference.py'],
-  ['Decide', 'Applies one set of cut-offs in every endpoint.', 'app/core/policy.py'],
-  ['Test', 'Runs the test suite on every change, on two versions of Python.', '.github/workflows/tests.yml'],
+  ['Prepare', 'Cleans the loans and splits them before fitting anything, so no test data leaks into training.'],
+  ['Train', 'Fits the model with balanced class weights, because few loans default.'],
+  ['Measure', 'Compares candidates, adds 95% ranges and writes the numbers on this page.'],
+  ['Explain', 'Uses SHAP to split each score into the effect of every input.'],
+  ['Decide', 'Applies one set of cut-offs in every endpoint.'],
+  ['Test', 'Runs the test suite on every change, on two versions of Python.'],
 ];
 
 const cutText = (cut: number) => {
@@ -66,7 +65,6 @@ export const HomePage: React.FC = () => {
             </p>
             <div className="relative z-[2] flex flex-wrap items-center gap-x-6 gap-y-4 mt-8">
               <Link to="/score" className="button">Score an applicant</Link>
-              <a href={REPO} className="text-link">Read the code</a>
             </div>
           </div>
 
@@ -230,14 +228,13 @@ export const HomePage: React.FC = () => {
       <section className="page py-24 sm:py-32">
         <div className="grid lg:grid-cols-2 gap-x-16 gap-y-5">
           <h2 className="heading">How it is built</h2>
-          <p className="prose-text max-w-[34rem]">Python, scikit-learn, SHAP and FastAPI, with a React site. Each step links to its code.</p>
+          <p className="prose-text max-w-[34rem]">Python, scikit-learn, SHAP and FastAPI, with a React site.</p>
         </div>
         <ol className="mt-12 border-t border-ink/30">
-          {steps.map(([name, text, file]) => (
+          {steps.map(([name, text]) => (
             <li key={name} className="border-b border-ink/10 py-5 grid md:grid-cols-12 gap-x-16 gap-y-1 items-baseline">
               <h3 className="md:col-span-2 text-xl font-medium text-ink">{name}</h3>
-              <p className="md:col-span-6">{text}</p>
-              <a className="text-link md:col-span-4 md:text-right break-all py-1" href={`${REPO}/blob/main/${file}`}>{file}</a>
+              <p className="md:col-span-10">{text}</p>
             </li>
           ))}
         </ol>

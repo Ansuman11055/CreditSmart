@@ -1,8 +1,5 @@
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { API_BASE_URL } from '../src/lib/api';
-
-export const REPO = 'https://github.com/Ansuman11055/CreditSmart';
 
 const link = 'py-2 text-ink-soft hover:text-ink transition-colors duration-150';
 const current = 'py-2 text-ink font-medium';
@@ -17,8 +14,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <nav aria-label="Main" className="flex gap-4 sm:gap-8 text-[15px] sm:text-base">
         <NavLink to="/" end className={({ isActive }) => (isActive ? current : link)}>Results</NavLink>
         <NavLink to="/score" className={({ isActive }) => (isActive ? current : link)}>Try it</NavLink>
-        <a href={`${API_BASE_URL}/api/v1/docs`} className={link}>API</a>
-        <a href={REPO} className={link}>Code</a>
       </nav>
     </header>
     <main id="main" className="flex-grow">{children}</main>
