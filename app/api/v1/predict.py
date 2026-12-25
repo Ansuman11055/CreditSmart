@@ -1,7 +1,7 @@
 """ML prediction endpoints - API v1.
 
 ═══════════════════════════════════════════════════════════════════════
-ENDPOINTS: POST /api/v1/predict, /predict/legacy, /predict/batch
+ENDPOINTS: POST /api/v1/predict, /predict/legacy
 ═══════════════════════════════════════════════════════════════════════
 
 API Version: v1 (stable)
@@ -18,7 +18,6 @@ Credit risk prediction with production-grade safety:
 ENDPOINTS:
 1. /api/v1/predict        - UX-safe prediction (recommended)
 2. /api/v1/predict/legacy - Legacy format (backward compatibility)
-3. /api/v1/predict/batch  - Batch predictions
 
 INPUT CONTRACT (11 required fields):
 - annual_income, monthly_debt, credit_score
@@ -809,71 +808,3 @@ def predict_credit_risk(request: CreditRiskRequest) -> CreditRiskResponse:
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An unexpected error occurred during prediction.",
         )
-
-
-@router.post("/predict/batch", response_model=list[CreditRiskResponse], tags=["prediction"])
-def predict_credit_risk_batch(
-    requests: list[CreditRiskRequest]
-) -> list[CreditRiskResponse]:
-    """Predict credit risk for multiple loan applicants.
-    
-    This endpoint accepts a list of applicant data and returns risk assessments
-    for each applicant. Predictions are processed sequentially to ensure
-    deterministic ordering.
-    
-    Args:
-        requests: List of credit risk requests
-        
-    Returns:
-        List of CreditRiskResponse objects in same order as input
-        
-    Raises:
-        HTTPException: 400 if batch is too large (>100 requests)
-        HTTPException: 500 if model inference fails
-    """
-    # Enforce batch size limit to prevent resource exhaustion
-    MAX_BATCH_SIZE = 100
-    if len(requests) > MAX_BATCH_SIZE:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Batch size {len(requests)} exceeds maximum of {MAX_BATCH_SIZE}",
-        )
-    
-    logger.info("batch_prediction_request", batch_size=len(requests))
-    
-    try:
-        model = get_model()
-        responses = []
-        
-        # Process each request sequentially
-        for idx, request in enumerate(requests):
-            try:
-                response = model.predict(request)
-                responses.append(response)
-            except Exception as e:
-                # Log error but continue processing remaining requests
-                logger.error(
-                    "batch_prediction_item_error",
-                    index=idx,
-                    error=str(e),
-                )
-                # Return error response for failed item
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail=f"Prediction failed for item at index {idx}: {str(e)}",
-                )
-        
-        logger.info("batch_prediction_complete", batch_size=len(responses))
-        return responses
-        
-    except HTTPException:
-        # Re-raise HTTP exceptions as-is
-        raise
-        
-    except Exception as e:
-        logger.error("batch_prediction_error", error=str(e), exc_info=True)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="An unexpected error occurred during batch prediction.",
-        )
-

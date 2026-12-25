@@ -79,7 +79,7 @@ The page runs on Netlify and the model on Render, both on free plans. The page o
 2. **Netlify:** import this repository. It reads `netlify.toml`. Before the first deploy, add the environment variable `VITE_API_BASE_URL` with the Render address, such as `https://creditsmart-api.onrender.com`.
 3. If Netlify gives the page a different address, change `CORS_ORIGINS` on Render to match.
 
-The Render address also serves the whole site by itself.
+The Render address also serves the whole site by itself. Each visitor can score 30 applicants a minute, so one person cannot use up the free server.
 
 ## API
 

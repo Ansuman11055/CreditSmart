@@ -44,6 +44,7 @@ export async function scoreApplicant(applicant: Applicant, signal: AbortSignal):
     throw new Error('The model could not be reached. Check your connection and try again.');
   }
   const body = await response.json().catch(() => null);
+  if (response.status === 429) throw new Error('That was a lot of scores at once. Try again in a minute.');
   if (response.status === 422) throw new Error('One of the values is outside the range the model accepts.');
   if (!response.ok || !body?.data) throw new Error('The model could not score this applicant. Try again in a moment.');
 

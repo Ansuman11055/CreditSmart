@@ -6,3 +6,12 @@
 
 [build.environment]
   NODE_VERSION = "24"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    # Same as PAGE_POLICY in app/main.py, plus calls to the model on Render
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; connect-src 'self' https:"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"

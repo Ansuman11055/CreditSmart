@@ -57,3 +57,8 @@ def test_render_settings_match_the_app():
     blueprint = (ROOT / "render.yaml").read_text(encoding="utf-8")
     assert re.search(r"healthCheckPath: (\S+)", blueprint)[1] in app.openapi()["paths"]
     assert set(re.findall(r"- key: (\w+)", blueprint)) <= set(Settings.model_fields)
+
+
+def test_container_ignores_faked_visitor_addresses():
+    # By default uvicorn takes the address from a header any visitor can send
+    assert "--no-proxy-headers" in (ROOT / "Dockerfile").read_text(encoding="utf-8")

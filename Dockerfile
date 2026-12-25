@@ -19,4 +19,5 @@ RUN useradd --create-home web
 USER web
 ENV ENVIRONMENT=production PORT=7860
 EXPOSE 7860
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port $PORT"]
+# Visitors could fake their address through proxy headers, so app/core/limits.py reads the one that is safe
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers"]
