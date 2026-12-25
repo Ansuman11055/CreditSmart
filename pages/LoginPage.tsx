@@ -156,14 +156,6 @@ export const LoginPage: React.FC = () => {
                 required
                 disabled={isSubmitting}
                 placeholder="john@example.com"
-                type="email"
-                id="email"
-                name="email"
-                value={formData.email}
-                onChange={handleInputChange}
-                required
-                disabled={isSubmitting}
-                placeholder="john@example.com"
                 className="w-full bg-dark-800 border border-white/10 rounded-lg px-4 py-3 text-white placeholder:text-slate-600 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               />
             </div>
@@ -277,9 +269,9 @@ export const LoginPage: React.FC = () => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <div>
-                <p className="text-xs text-blue-300 font-medium mb-1">Secure Local Authentication</p>
+                <p className="text-xs text-blue-300 font-medium mb-1">Demo sign-in</p>
                 <p className="text-xs text-blue-400/80">
-                  Passwords are hashed using SHA-256. Data stored locally in your browser.
+                  Accounts exist only in this browser. Do not reuse a real password.
                 </p>
               </div>
             </div>

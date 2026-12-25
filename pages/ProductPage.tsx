@@ -15,11 +15,11 @@ export const ProductPage: React.FC = () => {
         </svg>
       ),
       title: "Credit Risk Assessment",
-      description: "ML-powered risk scoring with 95%+ accuracy. Our Random Forest model analyzes 11+ financial indicators to predict default probability in real-time.",
+      description: "A Random Forest trained on 50,000 Lending Club loans turns 12 applicant features into a relative default-risk score.",
       metrics: [
-        { label: "Model Accuracy", value: "95.2%" },
-        { label: "Inference Time", value: "<50ms" },
-        { label: "Daily Predictions", value: "50K+" }
+        { label: "Test ROC-AUC", value: "0.63" },
+        { label: "Training Loans", value: "50,000" },
+        { label: "Defaults in Data", value: "12.8%" }
       ]
     },
     {
@@ -29,11 +29,11 @@ export const ProductPage: React.FC = () => {
         </svg>
       ),
       title: "ML-Driven Decisioning",
-      description: "Automated approval workflows with configurable risk thresholds. Policy engine integrates seamlessly with your existing decisioning framework.",
+      description: "A policy layer turns the score into a suggested action, with rules that send uncertain cases to a person.",
       metrics: [
-        { label: "Auto-Approve Rate", value: "68%" },
-        { label: "False Positive", value: "<2%" },
-        { label: "Processing Time", value: "3.2s avg" }
+        { label: "Low Risk", value: "Approve" },
+        { label: "Medium Risk", value: "Review" },
+        { label: "High Risk", value: "Reject" }
       ]
     },
     {
@@ -43,11 +43,11 @@ export const ProductPage: React.FC = () => {
         </svg>
       ),
       title: "Explainable AI for Trust",
-      description: "SHAP-based feature importance reveals exactly why each decision was made. Full auditability for compliance teams and transparency for applicants.",
+      description: "SHAP values show how much each input raised or lowered an applicant's score, and add up to the score itself.",
       metrics: [
-        { label: "Compliance Ready", value: "100%" },
-        { label: "Feature Tracking", value: "11 factors" },
-        { label: "Audit Trail", value: "Complete" }
+        { label: "Method", value: "SHAP" },
+        { label: "Features Explained", value: "12 of 12" },
+        { label: "Scope", value: "Every prediction" }
       ]
     }
   ];
@@ -69,8 +69,8 @@ export const ProductPage: React.FC = () => {
             </span>
           </h1>
           <p className="text-xl text-slate-400 max-w-3xl mx-auto leading-relaxed">
-            Production-grade ML platform for real-time credit decisioning.
-            Built for financial institutions requiring accuracy, speed, and regulatory compliance.
+            A credit-risk demo: model, explanations and policy in one app.
+            A portfolio project, not for real lending decisions.
           </p>
         </motion.div>
 

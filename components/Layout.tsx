@@ -27,12 +27,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, currentView, onViewCha
       {/* Footer */}
       <footer className="border-t border-white/5 py-12 relative z-10 bg-black/40 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-slate-500 text-sm">© 2024 CreditSmart Intelligence Inc. All rights reserved.</p>
-          <div className="flex gap-6 text-slate-500">
-            <a href="#" className="hover:text-brand-400 transition-colors text-sm">Privacy</a>
-            <a href="#" className="hover:text-brand-400 transition-colors text-sm">Terms</a>
-            <a href="#" className="hover:text-brand-400 transition-colors text-sm">Status</a>
-          </div>
+          <p className="text-slate-500 text-sm">CreditSmart is a portfolio project. Do not use it for real lending decisions.</p>
         </div>
       </footer>
     </div>

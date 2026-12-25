@@ -1,39 +1,20 @@
 // CreditSmart Phase 3E/4 integration - Explainability Page
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Layout } from '../components/Layout';
 import { View } from '../types';
-import { usePrediction } from '../src/hooks/usePrediction';
+import { LAST_EXPLANATION_KEY } from '../src/hooks/usePrediction';
 import { RiskFeature } from '../src/lib/mockPrediction';
-
-const STORAGE_KEY = 'creditsmart_last_explanation';
 
 export const ExplainabilityPage: React.FC = () => {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const [{ prediction }] = usePrediction();
-  const [cachedFeatures, setCachedFeatures] = useState<RiskFeature[] | null>(null);
-
-  // Load cached explanation from localStorage
-  useEffect(() => {
-    const cached = localStorage.getItem(STORAGE_KEY);
-    if (cached) {
-      try {
-        setCachedFeatures(JSON.parse(cached));
-      } catch (e) {
-        console.error('Failed to parse cached explanation:', e);
-      }
+  const [displayFeatures] = useState<RiskFeature[]>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(LAST_EXPLANATION_KEY) || '[]');
+    } catch {
+      return [];
     }
-  }, []);
-
-  // Cache new explanation when prediction updates
-  useEffect(() => {
-    if (prediction?.top_features) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(prediction.top_features));
-      setCachedFeatures(prediction.top_features);
-    }
-  }, [prediction]);
-
-  const displayFeatures = prediction?.top_features || cachedFeatures || [];
+  });
   const hasData = displayFeatures.length > 0;
 
   const getImpactColor = (impact: string) => {
@@ -86,7 +67,7 @@ export const ExplainabilityPage: React.FC = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <span className="text-slate-400">
-                  {prediction ? 'Live explanation from latest prediction' : 'Cached explanation from previous analysis'}
+                  Top factors from your latest analysis
                 </span>
               </div>
             </motion.div>
@@ -114,7 +95,7 @@ export const ExplainabilityPage: React.FC = () => {
                         <span className={`px-3 py-1 rounded-full text-xs font-semibold uppercase ${
                           feature.impact === 'positive' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
                         }`}>
-                          {feature.impact}
+                          {feature.impact === 'positive' ? 'Lowers risk' : 'Raises risk'}
                         </span>
                       </div>
                       <p className="text-slate-400 leading-relaxed">{feature.reason}</p>
@@ -141,7 +122,7 @@ export const ExplainabilityPage: React.FC = () => {
             >
               <div className="glass-panel p-6 rounded-xl text-center">
                 <div className="text-3xl font-bold text-brand-400 mb-2">{displayFeatures.length}</div>
-                <div className="text-sm text-slate-500">Total Features Analyzed</div>
+                <div className="text-sm text-slate-500">Top Factors Shown</div>
               </div>
               <div className="glass-panel p-6 rounded-xl text-center">
                 <div className="text-3xl font-bold text-green-400 mb-2">
@@ -167,8 +148,8 @@ export const ExplainabilityPage: React.FC = () => {
               <h3 className="text-xl font-bold text-white mb-4">How It Works</h3>
               <p className="text-slate-400 leading-relaxed mb-4">
                 Our explainability engine uses SHAP (SHapley Additive exPlanations) values to break down each prediction
-                into individual feature contributions. This approach provides mathematically rigorous, model-agnostic
-                explanations that satisfy regulatory requirements for transparency.
+                into individual feature contributions. This approach provides mathematically rigorous, consistent
+                explanations whose values add up to the score.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
                 <div className="p-4 bg-dark-800 rounded-lg">
@@ -180,8 +161,8 @@ export const ExplainabilityPage: React.FC = () => {
                   <div className="text-sm text-slate-500">Positive or negative contribution to risk</div>
                 </div>
                 <div className="p-4 bg-dark-800 rounded-lg">
-                  <div className="text-brand-400 font-semibold mb-2">✅ Audit Ready</div>
-                  <div className="text-sm text-slate-500">Full traceability for compliance teams</div>
+                  <div className="text-brand-400 font-semibold mb-2">✅ Complete</div>
+                  <div className="text-sm text-slate-500">Every input gets a contribution</div>
                 </div>
               </div>
             </motion.div>

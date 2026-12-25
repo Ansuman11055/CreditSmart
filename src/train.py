@@ -136,34 +136,28 @@ class CreditRiskTrainer:
                 logger.warning(f"⚠ High class imbalance detected (ratio {imbalance_ratio:.1f}:1)")
                 logger.warning(f"  Using class_weight='balanced' to handle imbalance")
         
-        # Preprocess data (fit pipeline on training data)
-        logger.info("Fitting preprocessing pipeline on training data...")
-        X, y, metadata = self.preprocessor.preprocess(
-            df, fit=True, save_output=True
-        )
-        
-        logger.info(f"✓ Preprocessing complete")
-        logger.info(f"  Input features: {metadata['n_input_features']}")
-        logger.info(f"  Output features: {metadata['n_output_features']}")
-        logger.info(f"  Schema version: {metadata['schema_version']}")
-        
         # First split: train+val / test (80/20)
         logger.info(f"\nSplitting data (deterministic with random_state={self.random_state})...")
-        X_temp, X_test, y_temp, y_test = train_test_split(
-            X, y, test_size=0.2, random_state=self.random_state, stratify=y
+        df_temp, df_test = train_test_split(
+            df, test_size=0.2, random_state=self.random_state, stratify=df[target_col]
         )
         
         # Second split: train / val from temp set
         val_size = validation_split / (1 - 0.2)  # Adjust validation size relative to temp set
-        X_train, X_val, y_train, y_val = train_test_split(
-            X_temp, y_temp, test_size=val_size, random_state=self.random_state, stratify=y_temp
+        df_train, df_val = train_test_split(
+            df_temp, test_size=val_size, random_state=self.random_state, stratify=df_temp[target_col]
         )
+        
+        # Fit on the training rows only, so validation and test stay unseen
+        X_train, y_train, _ = self.preprocessor.preprocess(df_train, fit=True)
+        X_val, y_val, _ = self.preprocessor.preprocess(df_val, fit=False, save_output=False)
+        X_test, y_test, _ = self.preprocessor.preprocess(df_test, fit=False, save_output=False)
         
         logger.info(f"✓ Split complete (train/val/test) - Stratified by target")
         logger.info(f"\nSplit Sizes:")
-        logger.info(f"  Training set:   {len(X_train):,} samples ({len(X_train)/len(X)*100:.1f}%)")
-        logger.info(f"  Validation set: {len(X_val):,} samples ({len(X_val)/len(X)*100:.1f}%)")
-        logger.info(f"  Test set:       {len(X_test):,} samples ({len(X_test)/len(X)*100:.1f}%)")
+        logger.info(f"  Training set:   {len(X_train):,} samples ({len(X_train)/len(df)*100:.1f}%)")
+        logger.info(f"  Validation set: {len(X_val):,} samples ({len(X_val)/len(df)*100:.1f}%)")
+        logger.info(f"  Test set:       {len(X_test):,} samples ({len(X_test)/len(df)*100:.1f}%)")
         logger.info(f"\nClass Distribution After Split:")
         logger.info(f"  Training:   {y_train.sum():,} defaults ({y_train.sum()/len(y_train)*100:.2f}%), {len(y_train)-y_train.sum():,} no-default ({(1-y_train.sum()/len(y_train))*100:.2f}%)")
         logger.info(f"  Validation: {y_val.sum():,} defaults ({y_val.sum()/len(y_val)*100:.2f}%), {len(y_val)-y_val.sum():,} no-default ({(1-y_val.sum()/len(y_val))*100:.2f}%)")
@@ -439,10 +433,6 @@ class CreditRiskTrainer:
             
             # Save SHAP artifacts
             shap_path = self.models_dir / "shap_explainer.joblib"
-            if shap_path.exists():
-                logger.warning(f"SHAP explainer already exists at {shap_path}")
-                logger.warning("Saving to shap_explainer_new.joblib to avoid overwriting")
-                shap_path = self.models_dir / "shap_explainer_new.joblib"
             
             shap_artifact = {
                 "explainer": explainer,
@@ -704,6 +694,7 @@ class CreditRiskTrainer:
         X_test: pd.DataFrame,
         y_test: np.ndarray,
         dataset_name: str = "Test",
+        threshold: Optional[float] = None,
     ) -> Dict[str, float]:
         """Evaluate model on a dataset.
         
@@ -711,6 +702,7 @@ class CreditRiskTrainer:
             X_test: Features
             y_test: Labels
             dataset_name: Name of dataset for logging (e.g., 'Test', 'Validation')
+            threshold: Decision threshold to apply; chosen on this dataset if None
             
         Returns:
             Dictionary of metrics
@@ -722,8 +714,10 @@ class CreditRiskTrainer:
         # Get predicted probabilities (unchanged)
         y_pred_proba = self.model.predict_proba(X_test)[:, 1]
         
-        # Optimize threshold instead of using fixed 0.5
-        optimal_threshold, justification = self.optimize_threshold(y_test, y_pred_proba, min_recall=0.35)
+        if threshold is None:
+            optimal_threshold, justification = self.optimize_threshold(y_test, y_pred_proba, min_recall=0.35)
+        else:
+            optimal_threshold, justification = threshold, "Chosen on the validation set"
         
         # Apply optimal threshold to get predictions
         y_pred = (y_pred_proba >= optimal_threshold).astype(int)
@@ -812,12 +806,7 @@ class CreditRiskTrainer:
         elif compute_shap and X_train is None:
             logger.warning("⚠️  X_train not provided. Skipping SHAP computation.")
             logger.info("  To enable SHAP: pass X_train to save_artifacts()")
-                # Check if model already exists
         model_path = self.models_dir / "model.joblib"
-        if model_path.exists():
-            logger.warning(f"Model already exists at {model_path}")
-            logger.warning("Saving to model_new.joblib to avoid overwriting")
-            model_path = self.models_dir / "model_new.joblib"
         
         # Create comprehensive metadata
         training_timestamp = datetime.utcnow().isoformat() + "Z"
@@ -912,7 +901,9 @@ class CreditRiskTrainer:
         logger.info("\\n" + "="*70)
         logger.info("TEST SET EVALUATION")
         logger.info("="*70)
-        test_metrics = self.evaluate_model(X_test, y_test, dataset_name="Test")
+        test_metrics = self.evaluate_model(
+            X_test, y_test, dataset_name="Test", threshold=val_metrics["threshold"]
+        )
         
         # Log comparison (industry credit risk standards)
         logger.info("\n" + "="*70)

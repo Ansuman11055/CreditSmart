@@ -5,6 +5,7 @@ whether rule-based, statistical, or deep learning.
 """
 
 import logging
+import time
 from typing import Optional
 from app.schemas.request import CreditRiskRequest
 from app.schemas.response import CreditRiskResponse
@@ -62,8 +63,6 @@ class CreditRiskModel:
     def predict(self, request: CreditRiskRequest) -> CreditRiskResponse:
         """Generate credit risk prediction.
         
-        Phase 4D Explainability - Now computes SHAP values alongside prediction
-        
         This method delegates to either the ML model or rule-based engine
         while providing a consistent interface.
         
@@ -71,7 +70,7 @@ class CreditRiskModel:
             request: Validated credit risk request
             
         Returns:
-            CreditRiskResponse with risk assessment (SHAP stored separately)
+            CreditRiskResponse with risk assessment
             
         Raises:
             RuntimeError: If model is not loaded
@@ -79,50 +78,24 @@ class CreditRiskModel:
         if not self.is_loaded:
             raise RuntimeError("Model not loaded. Call load() first.")
 
-        # Phase 4D Explainability - Store SHAP values in instance variable for caching
-        self._last_shap_values = None
-        self._last_feature_names = None
-        
         # Use ML model if available
         if self.use_ml_model and self.ml_engine is not None:
             try:
-                # Get prediction and probability from ML model (Phase 4D - now with SHAP)
-                import time
-                model_start = time.time()
-                prediction, probability, shap_values, feature_names = self.ml_engine.predict(request)
-                model_time = time.time() - model_start
-                
-                # Phase 4D Explainability - Store SHAP values for external access
-                self._last_shap_values = shap_values
-                self._last_feature_names = feature_names
-                
-                # Log model inference details
+                start = time.perf_counter()
+                prediction, probability = self.ml_engine.predict(request)
                 logger.info(
-                    "ml_inference_complete",
-                    model_type="ml",
-                    prediction=prediction,
-                    probability=f"{probability:.4f}",
-                    inference_time_ms=f"{model_time * 1000:.2f}",
-                    credit_score=request.credit_score,
-                    loan_amount=request.loan_amount,
+                    f"ML inference complete: prediction={prediction} "
+                    f"score={probability:.4f} ms={(time.perf_counter() - start) * 1000:.1f}"
                 )
                 
-                # Convert to CreditRiskResponse format using factory method
-                # risk_score is the probability of default (0.0 to 1.0)
                 risk_score = probability
-                
-                # Build explanation
-                explanation = (
-                    f"ML model prediction: {'Default' if prediction == 1 else 'No Default'} "
-                    f"with {probability:.1%} confidence. "
-                    f"Risk score: {probability:.4f} (0=safe, 1=risky). "
-                )
+                explanation = f"Risk score: {probability:.2f} (0 = safest, 1 = riskiest). "
                 
                 # Add context based on key factors
                 factors = []
                 if request.credit_score < 650:
                     factors.append("low credit score")
-                if request.compute_dti() > 0.40:
+                if request.compute_dti() > 40:
                     factors.append("high debt-to-income ratio")
                 if request.delinquencies_2y > 0:
                     factors.append("recent delinquencies")
@@ -130,17 +103,11 @@ class CreditRiskModel:
                 if factors:
                     explanation += f"Key concerns: {', '.join(factors)}."
                 
-                # Use factory method to create response with automatic field derivation
                 return CreditRiskResponse.from_risk_score(
                     risk_score=round(risk_score, 4),
                     model_version="ml_v1.0.0",
-                    explanation=explanation,
-                    key_factors={
-                        "prediction": prediction,
-                        "probability": round(probability, 4),
-                        "credit_score": request.credit_score,
-                        "dti": round(request.compute_dti(), 3),
-                    }
+                    explanation=explanation.strip(),
+                    key_factors=self._key_factors(request),
                 )
                 
             except Exception as e:
@@ -179,16 +146,26 @@ class CreditRiskModel:
         else:
             return "rule_v1.0.0"
     
-    # Phase 4D Explainability - Method to retrieve SHAP values from last prediction
-    def get_last_shap_values(self) -> tuple:
-        """Get SHAP values from the most recent prediction.
+    def _key_factors(self, request: CreditRiskRequest) -> Optional[dict]:
+        """Input features ordered by how much they moved this score, from SHAP.
         
-        Phase 4D Explainability - Access SHAP contributions for explanation
-        
-        Returns:
-            Tuple of (shap_values, feature_names) or (None, None) if unavailable
+        Same shape as the rule engine's key_factors: 'negative' raises the risk, and
+        risk_contribution is the feature's share of the total movement in percent.
         """
-        return getattr(self, '_last_shap_values', None), getattr(self, '_last_feature_names', None)
+        explained = self.ml_engine.explain(request)
+        if explained is None:
+            return None
+        values, names, _ = explained
+        total = abs(values).sum() or 1.0
+        inputs = {**request.model_dump(), "debt_to_income_ratio": request.compute_dti()}
+        return {
+            names[i]: {
+                "value": inputs[names[i]],
+                "impact": "negative" if values[i] > 0 else "positive",
+                "risk_contribution": round(float(abs(values[i]) / total * 100), 1),
+            }
+            for i in abs(values).argsort()[::-1]
+        }
 
     def get_model_info(self) -> dict:
         """Get information about the current model.

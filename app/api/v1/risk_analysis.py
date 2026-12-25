@@ -225,11 +225,12 @@ def transform_frontend_to_backend(profile: FinancialProfile) -> CreditRiskReques
     )
 
 
-def transform_backend_to_frontend(backend_response: dict) -> RiskAnalysis:
+def transform_backend_to_frontend(backend_response: dict, request: CreditRiskRequest) -> RiskAnalysis:
     """Transform backend's comprehensive response to frontend's simple format.
     
     Args:
         backend_response: UXSafePredictionResponse with full ML output
+        request: The applicant data that was scored
         
     Returns:
         RiskAnalysis in frontend-compatible format
@@ -242,20 +243,13 @@ def transform_backend_to_frontend(backend_response: dict) -> RiskAnalysis:
     # Lower probability → higher score (inverted for UX)
     score = int((1 - prediction) * 1000) if prediction is not None else 500
     
-    # Map risk tier to risk level
-    risk_tier = data.get("risk_tier", "TIER_3")
-    risk_level_map = {
-        "TIER_1": "Low",      # Lowest risk
-        "TIER_2": "Low",
-        "TIER_3": "Medium",   # Moderate risk
-        "TIER_4": "High",
-        "TIER_5": "Critical"  # Highest risk
-    }
-    risk_level = risk_level_map.get(risk_tier, "Medium")
+    risk_level = {"LOW": "Low", "MEDIUM": "Medium", "HIGH": "High", "VERY_HIGH": "Critical"}[
+        getattr(data["risk_level"], "value", data["risk_level"])
+    ]
     
     # Generate summary based on risk level
-    dti = data.get("debt_to_income_ratio", 0.0)
-    credit_score = data.get("credit_score", 700)
+    dti = request.compute_dti()
+    credit_score = request.credit_score
     
     if risk_level == "Low":
         summary = (
@@ -278,9 +272,6 @@ def transform_backend_to_frontend(backend_response: dict) -> RiskAnalysis:
             "Financial profile suggests high probability of default without substantial improvements."
         )
     
-    # Extract key factors from backend
-    backend_factors = data.get("key_factors", [])
-    
     # Generate user-friendly factors
     factors = []
     if credit_score >= 750:
@@ -292,30 +283,22 @@ def transform_backend_to_frontend(backend_response: dict) -> RiskAnalysis:
     else:
         factors.append("Below average credit score")
     
-    if dti < 0.2:
+    if dti < 20:
         factors.append("Very low debt-to-income ratio")
-    elif dti < 0.35:
+    elif dti < 35:
         factors.append("Healthy debt-to-income ratio")
-    elif dti < 0.5:
+    elif dti < 50:
         factors.append("Elevated debt-to-income ratio")
     else:
         factors.append("High debt-to-income ratio")
     
-    employment_years = data.get("employment_length_years", 5)
+    employment_years = request.employment_length_years
     if employment_years >= 10:
         factors.append("Strong employment stability (10+ years)")
     elif employment_years >= 3:
         factors.append("Stable employment history")
     else:
         factors.append("Limited employment history")
-    
-    # Add backend factors if available
-    if isinstance(backend_factors, list) and len(backend_factors) > 0:
-        for factor in backend_factors[:3]:  # Top 3 from ML model
-            if isinstance(factor, dict):
-                feature = factor.get("feature", "")
-                if feature and feature not in str(factors):
-                    factors.append(f"{feature.replace('_', ' ').title()} consideration")
     
     # Generate recommendation
     if risk_level == "Low":
@@ -442,12 +425,12 @@ async def analyze_risk(profile: FinancialProfile) -> RiskAnalysis:
         # Build response dict similar to UXSafePredictionResponse
         backend_response_dict = {
             "status": "success",
-            "prediction": result_dict.get("probability_of_default"),
+            "prediction": result_dict["risk_score"],
             "data": result_dict
         }
         
         # Step 3: Transform backend response to frontend format
-        frontend_response = transform_backend_to_frontend(backend_response_dict)
+        frontend_response = transform_backend_to_frontend(backend_response_dict, backend_request)
         
         logger.info(
             "risk_analysis_success",

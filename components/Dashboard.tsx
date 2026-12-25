@@ -17,6 +17,7 @@ interface FormState {
   creditScore: string;
   loanAmount: string;
   employmentYears: string;
+  loanTermMonths: string;
 }
 
 const INITIAL_FORM: FormState = {
@@ -24,7 +25,8 @@ const INITIAL_FORM: FormState = {
   monthlyDebt: '1200',
   creditScore: '720',
   loanAmount: '25000',
-  employmentYears: '5'
+  employmentYears: '5',
+  loanTermMonths: '60'
 };
 
 export const Dashboard: React.FC = () => {
@@ -35,7 +37,7 @@ export const Dashboard: React.FC = () => {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Phase 4C UX Stability Fix - NO parsing during typing, preserve raw input
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     
     // Store raw string value, allowing intermediate states like "12." or ""
@@ -92,7 +94,8 @@ export const Dashboard: React.FC = () => {
       monthlyDebt: monthlyDebtUSD,
       creditScore: creditScoreNum,
       loanAmount: loanAmountUSD,
-      employmentYears: employmentYearsNum
+      employmentYears: employmentYearsNum,
+      loanTermMonths: Number(formData.loanTermMonths)
     });
   };
 
@@ -202,6 +205,24 @@ export const Dashboard: React.FC = () => {
                   className="w-full bg-dark-800 border border-white/10 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-colors"
                 />
               </div>
+
+              <div>
+                <label htmlFor="loanTermMonths" className="block text-xs font-medium text-slate-400 mb-1 uppercase tracking-wide">Loan Term</label>
+                <select
+                  id="loanTermMonths"
+                  name="loanTermMonths"
+                  value={formData.loanTermMonths}
+                  onChange={handleInputChange}
+                  className="w-full bg-dark-800 border border-white/10 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-colors"
+                >
+                  <option value="36">36 months</option>
+                  <option value="60">60 months</option>
+                </select>
+              </div>
+
+              <p className="text-xs text-slate-500">
+                Also assumed: renting, debt consolidation, 5 open accounts, 1 recent credit inquiry.
+              </p>
 
               <motion.button
                 onClick={handleAnalyze}
