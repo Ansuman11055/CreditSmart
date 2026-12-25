@@ -1,4 +1,5 @@
 import React from 'react';
+import logo from '../images/logo.svg';
 
 const link = 'py-2 hover:text-text transition-colors duration-150';
 
@@ -10,9 +11,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     <header className="sticky top-0 z-20 bg-night/90 backdrop-blur border-b border-white/[0.07]">
       <div className="page h-16 flex items-center justify-between gap-6">
         <a href="#main" className="flex items-center gap-2.5 text-text font-semibold text-lg tracking-[-0.01em]">
-          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
-            <path d="M2 17.5 8 13l4 2.5L20 4.5" className="stroke-mint" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <img src={logo} alt="" width="34" height="34" />
           CreditSmart
         </a>
         <nav aria-label="Main" className="flex items-center gap-5 sm:gap-8 text-[15px]">
