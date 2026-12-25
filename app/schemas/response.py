@@ -20,8 +20,8 @@ class RiskLevel(str, Enum):
     """Credit risk level classification.
     
     These levels represent the assessed risk of loan default:
-    - LOW: Minimal risk, excellent credit profile (risk_score < 0.25)
-    - MEDIUM: Moderate risk, acceptable credit profile (risk_score 0.25-0.50)
+    - LOW: Minimal risk, excellent credit profile (risk_score < 0.40)
+    - MEDIUM: Moderate risk, acceptable credit profile (risk_score 0.40-0.50)
     - HIGH: Elevated risk, requires additional scrutiny (risk_score 0.50-0.75)
     - VERY_HIGH: Severe risk, high probability of default (risk_score >= 0.75)
     
@@ -163,8 +163,8 @@ class CreditRiskResponse(BaseModel):
         description=(
             "REQUIRED. Categorical risk classification derived from risk_score. "
             "Business logic: "
-            "  LOW (< 0.25): Excellent credit, automatic approval "
-            "  MEDIUM (0.25-0.50): Acceptable credit, manual review "
+            "  LOW (< 0.40): Excellent credit, automatic approval "
+            "  MEDIUM (0.40-0.50): Acceptable credit, manual review "
             "  HIGH (0.50-0.75): Elevated risk, rejection recommended "
             "  VERY_HIGH (≥ 0.75): Severe risk, automatic rejection "
             "Frontend display: Use for color-coded badges (green/yellow/orange/red). "
@@ -443,7 +443,7 @@ class CreditRiskResponse(BaseModel):
         from the risk_score using production thresholds.
         
         Business Logic:
-        - risk_score < 0.25  → LOW risk, APPROVE
+        - risk_score < 0.40  → LOW risk, APPROVE
         - risk_score < 0.50  → MEDIUM risk, REVIEW
         - risk_score < 0.75  → HIGH risk, REJECT
         - risk_score ≥ 0.75  → VERY_HIGH risk, REJECT
@@ -474,7 +474,8 @@ class CreditRiskResponse(BaseModel):
             <RecommendedAction.APPROVE: 'APPROVE'>
         """
         # Derive risk level from score
-        if risk_score < 0.25:
+        # Cut-offs fit the trained model, whose test scores run from 0.25 to 0.71
+        if risk_score < 0.40:
             risk_level = RiskLevel.LOW
             recommended_action = RecommendedAction.APPROVE
         elif risk_score < 0.50:

@@ -153,8 +153,7 @@ def verify_model_artifacts(model_dir: str = "models") -> tuple[bool, list[str]]:
     
     # Check optional SHAP file (non-blocking)
     shap_files = [
-        "shap_explainer.joblib",
-        "shap_explainer_new.joblib"
+        "shap_explainer.joblib"
     ]
     
     shap_found = False

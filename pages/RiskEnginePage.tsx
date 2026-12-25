@@ -15,6 +15,7 @@ interface FormState {
   creditScore: string;
   loanAmount: string;
   employmentYears: string;
+  loanTermMonths: string;
 }
 
 export const RiskEnginePage: React.FC = () => {
@@ -27,12 +28,13 @@ export const RiskEnginePage: React.FC = () => {
     monthlyDebt: '1200',
     creditScore: '720',
     loanAmount: '25000',
-    employmentYears: '5'
+    employmentYears: '5',
+    loanTermMonths: '60'
   });
   const [validationError, setValidationError] = useState<string | null>(null);
 
   // Phase 4C UX Stability Fix - NO parsing during typing
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     
     setFormData(prev => ({
@@ -83,7 +85,8 @@ export const RiskEnginePage: React.FC = () => {
       monthlyDebt: monthlyDebtUSD,
       creditScore: creditScoreNum,
       loanAmount: loanAmountUSD,
-      employmentYears: employmentYearsNum
+      employmentYears: employmentYearsNum,
+      loanTermMonths: Number(formData.loanTermMonths)
     });
   };
 
@@ -110,7 +113,7 @@ export const RiskEnginePage: React.FC = () => {
             Risk<span className="text-brand-400"> Engine</span>
           </h1>
           <p className="text-xl text-slate-400 max-w-2xl mx-auto">
-            Live credit risk assessment powered by production ML models
+            Score an applicant with the trained model
           </p>
         </motion.div>
 
@@ -206,6 +209,24 @@ export const RiskEnginePage: React.FC = () => {
                   className="w-full bg-dark-800 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                 />
               </div>
+
+              <div>
+                <label htmlFor="loanTermMonths" className="block text-sm font-medium text-slate-400 mb-2">Loan Term</label>
+                <select
+                  id="loanTermMonths"
+                  name="loanTermMonths"
+                  value={formData.loanTermMonths}
+                  onChange={handleInputChange}
+                  className="w-full bg-dark-800 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                >
+                  <option value="36">36 months</option>
+                  <option value="60">60 months</option>
+                </select>
+              </div>
+
+              <p className="text-xs text-slate-500">
+                Also assumed: renting, debt consolidation, 5 open accounts, 1 recent credit inquiry.
+              </p>
 
               <button
                 onClick={handleAnalyze}

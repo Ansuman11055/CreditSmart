@@ -28,7 +28,7 @@ This reflects real-world loan portfolio characteristics with class imbalance.
 1. `loan_amount` - Principal amount borrowed
 2. `annual_income` - Borrower's annual income
 3. `monthly_debt` - Monthly debt obligations
-4. `credit_score` - Estimated credit score (300-850)
+4. `credit_score` - Synthetic score (300-850): a formula over other columns plus random noise, not a real bureau score
 5. `loan_term_months` - Loan duration (12, 24, 36, 48, 60)
 6. `employment_length_years` - Years at current employer
 7. `number_of_open_accounts` - Open credit accounts
@@ -40,7 +40,7 @@ This reflects real-world loan portfolio characteristics with class imbalance.
 11. `purpose` - Loan purpose (debt_consolidation, home_improvement, etc.)
 
 **Target Variable:**
-- `default` - Binary indicator (0 = paid, 1 = defaulted)
+- `default` - Binary indicator (1 = charged off, defaulted or late; 0 = everything else, including loans still being repaid)
 
 ## Column Mapping
 

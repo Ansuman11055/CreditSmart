@@ -40,7 +40,7 @@ export const ModelConfidence: React.FC<ModelConfidenceProps> = ({ confidence }) 
           </svg>
           {/* Tooltip */}
           <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-dark-800 border border-white/10 rounded-lg text-xs text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
-            Based on data quality and model certainty
+            How far the score is from the 50-point midpoint
           </div>
         </div>
       </div>

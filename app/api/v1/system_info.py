@@ -204,8 +204,7 @@ def check_artifact_presence(model_dir: str = "models") -> ArtifactsInfo:
     
     # Check multiple SHAP file options
     shap_files = [
-        model_path / "shap_explainer.joblib",
-        model_path / "shap_explainer_new.joblib"
+        model_path / "shap_explainer.joblib"
     ]
     
     shap_present = any(

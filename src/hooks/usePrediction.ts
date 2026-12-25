@@ -7,6 +7,9 @@ import { MLPrediction, generateMockPrediction } from '../lib/mockPrediction';
 import { fetchPrediction, PredictionInput } from '../lib/predictionAdapter';
 
 // Feature flag for mock/live data toggle (rollback safety)
+// The Explainability page reads the last result from here
+export const LAST_EXPLANATION_KEY = 'creditsmart_last_explanation';
+
 const USE_MOCK_DATA = import.meta.env.VITE_USE_MOCK_PREDICTION === 'true';
 
 export interface PredictionState {
@@ -60,6 +63,8 @@ export function usePrediction(): [PredictionState, PredictionActions] {
         // Live backend path
         prediction = await fetchPrediction(input);
       }
+
+      sessionStorage.setItem(LAST_EXPLANATION_KEY, JSON.stringify(prediction.top_features));
 
       setState({
         prediction,

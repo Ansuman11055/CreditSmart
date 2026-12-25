@@ -40,12 +40,12 @@ export const ValueProposition: React.FC<ValuePropositionProps> = ({ onDashboard 
                                 Shaping the future of credit, <span className="text-brand-400">responsibly.</span>
                             </h2>
                             <p className="text-xl text-slate-400 font-light font-display">
-                                One model. One decision. Millions of lives impacted.
+                                One model. One score. Every factor explained.
                             </p>
                         </div>
                         
                         <p className="text-slate-400 leading-relaxed max-w-md text-base border-l border-white/10 pl-4">
-                            CreditSmart combines explainable AI, risk scoring, and regulatory-aware modeling to help lenders make decisions that are fair, fast, and transparent.
+                            CreditSmart scores default risk from an applicant's finances and shows which factors pushed the score up or down.
                         </p>
 
                         <button 
@@ -93,7 +93,7 @@ export const ValueProposition: React.FC<ValuePropositionProps> = ({ onDashboard 
                                 <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]"></div>
                                 <div>
                                     <div className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Confidence</div>
-                                    <div className="text-xs font-mono text-slate-200">Probability: 98.4%</div>
+                                    <div className="text-xs font-mono text-slate-200">Shown per result</div>
                                 </div>
                             </div>
                         </div>

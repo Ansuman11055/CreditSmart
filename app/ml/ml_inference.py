@@ -8,7 +8,7 @@ import os
 import logging
 import math
 from pathlib import Path
-from typing import Dict, Any, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import pandas as pd
 import joblib
 import numpy as np
@@ -16,6 +16,13 @@ import numpy as np
 from app.schemas.request import CreditRiskRequest
 
 logger = logging.getLogger(__name__)
+
+RAW_FEATURES = [
+    'annual_income', 'monthly_debt', 'credit_score', 'loan_amount',
+    'loan_term_months', 'employment_length_years', 'home_ownership',
+    'purpose', 'number_of_open_accounts', 'delinquencies_2y', 'inquiries_6m',
+    'debt_to_income_ratio',  # computed from income and debt
+]
 
 
 class SchemaValidationError(Exception):
@@ -54,6 +61,7 @@ class MLInferenceEngine:
         self.model_dir = Path(model_dir)
         self.model = None
         self.preprocessor = None
+        self.explainer = None
         self.feature_names = None
         self.schema_version = None
         self.metadata = None  # Store full model metadata
@@ -141,6 +149,17 @@ class MLInferenceEngine:
                     "Model was trained with old version. Please retrain."
                 )
             
+            # A retrained preprocessor next to an old model fails on every request,
+            # so catch the mismatch here instead of silently serving the fallback.
+            produced = len(self.preprocessor.get_feature_names_out())
+            if produced != self.model.n_features_in_:
+                raise RuntimeError(
+                    f"Preprocessor outputs {produced} features but the model expects "
+                    f"{self.model.n_features_in_}. Retrain with: python -m src.train"
+                )
+            
+            self._load_explainer()
+            
             logger.info(f"✓ Model artifacts loaded successfully")
             logger.info(f"  Features: {len(self.feature_names)}")
             logger.info(f"  Schema version: {self.schema_version}")
@@ -155,6 +174,47 @@ class MLInferenceEngine:
                 "Please check that the model was trained correctly."
             ) from e
     
+    def _load_explainer(self) -> None:
+        """Load the optional SHAP explainer. Predictions work without it."""
+        path = self.model_dir / "shap_explainer.joblib"
+        if not path.exists():
+            logger.warning(f"SHAP explainer not found at {path}; explanations unavailable")
+            return
+        try:
+            self.explainer = joblib.load(path)["explainer"]
+        except Exception as e:
+            logger.warning(f"SHAP explainer could not be loaded: {e}")
+    
+    def _to_frame(self, request: CreditRiskRequest) -> pd.DataFrame:
+        """Build the one-row model input, with DTI capped at 100 as in training."""
+        row = request.model_dump(include=set(RAW_FEATURES))
+        row["debt_to_income_ratio"] = min(request.compute_dti(), 100.0)
+        return pd.DataFrame([row])[RAW_FEATURES]
+    
+    def explain(self, request: CreditRiskRequest) -> Optional[Tuple[np.ndarray, List[str], float]]:
+        """SHAP contributions to the default score, one per input feature.
+        
+        One-hot columns are summed back into the feature they came from.
+        
+        Returns:
+            (values, feature_names, base_value), or None without an explainer
+        """
+        if self.explainer is None:
+            return None
+        encoded = pd.DataFrame(
+            self.preprocessor.transform(self._to_frame(request)), columns=self.feature_names
+        )
+        values = np.asarray(self.explainer.shap_values(encoded))
+        # shape is (1, features, classes); take the default class
+        values = values[0, :, 1] if values.ndim == 3 else values[0]
+        base = float(np.ravel(self.explainer.expected_value)[-1])
+        
+        totals = dict.fromkeys(RAW_FEATURES, 0.0)
+        for name, value in zip(self.feature_names, values):
+            source = next(f for f in RAW_FEATURES if name == f or name.startswith(f + "_"))
+            totals[source] += float(value)
+        return np.array(list(totals.values())), RAW_FEATURES, base
+    
     def _validate_input_schema(self, df: pd.DataFrame) -> None:
         """Validate input DataFrame against expected schema.
         
@@ -166,17 +226,7 @@ class MLInferenceEngine:
         """
         # Check column presence
         input_columns = set(df.columns)
-        expected_columns = set(self.feature_names[:11])  # Raw input features (before preprocessing)
-        
-        # For strict validation, we need the raw feature names plus engineered features
-        # These are the 12 features before one-hot encoding (11 raw + 1 computed)
-        raw_features = [
-            'annual_income', 'monthly_debt', 'credit_score', 'loan_amount',
-            'loan_term_months', 'employment_length_years', 'home_ownership',
-            'purpose', 'number_of_open_accounts', 'delinquencies_2y', 'inquiries_6m',
-            'debt_to_income_ratio'  # Computed feature
-        ]
-        expected_columns = set(raw_features)
+        expected_columns = set(RAW_FEATURES)
         
         missing_columns = expected_columns - input_columns
         extra_columns = input_columns - expected_columns
@@ -308,20 +358,16 @@ class MLInferenceEngine:
             f"Prediction sanity check passed: prediction={prediction}, probability={probability:.4f}"
         )
     
-    def predict(self, request: CreditRiskRequest) -> Tuple[int, float, Optional[np.ndarray], Optional[List[str]]]:
+    def predict(self, request: CreditRiskRequest) -> Tuple[int, float]:
         """Generate prediction from validated request.
-        
-        Phase 4D Explainability - Now returns SHAP values alongside prediction
         
         Args:
             request: Validated CreditRiskRequest with applicant features
             
         Returns:
-            Tuple of (prediction, probability, shap_values, feature_names):
+            Tuple of (prediction, probability):
                 - prediction: Binary prediction (0=no default, 1=default)
-                - probability: Probability of default (0.0 to 1.0)
-                - shap_values: SHAP contribution values (or None if unavailable)
-                - feature_names: Ordered feature names matching shap_values (or None)
+                - probability: Default score (0.0 to 1.0)
                 
         Raises:
             SchemaValidationError: If input doesn't match expected schema
@@ -330,23 +376,7 @@ class MLInferenceEngine:
         if not self._is_loaded:
             raise RuntimeError("Model not loaded. Cannot make predictions.")
         
-        # Convert request to DataFrame
-        input_data = {
-            'annual_income': request.annual_income,
-            'monthly_debt': request.monthly_debt,
-            'credit_score': request.credit_score,
-            'loan_amount': request.loan_amount,
-            'loan_term_months': request.loan_term_months,
-            'employment_length_years': request.employment_length_years,
-            'home_ownership': request.home_ownership,
-            'purpose': request.purpose,
-            'number_of_open_accounts': request.number_of_open_accounts,
-            'delinquencies_2y': request.delinquencies_2y,
-            'inquiries_6m': request.inquiries_6m,
-            'debt_to_income_ratio': request.compute_dti(),  # Compute DTI from income and debt
-        }
-        
-        df = pd.DataFrame([input_data])
+        df = self._to_frame(request)
         
         # Log input shape and features
         logger.info(f"Prediction request - Input shape: {df.shape}")
@@ -360,7 +390,9 @@ class MLInferenceEngine:
         try:
             # Apply preprocessing
             logger.info("Applying preprocessing pipeline...")
-            X_processed = self.preprocessor.transform(df)
+            X_processed = pd.DataFrame(
+                self.preprocessor.transform(df), columns=self.feature_names
+            )
             
             if hasattr(X_processed, 'shape'):
                 logger.info(f"✓ Preprocessing complete - Output shape: {X_processed.shape}")
@@ -401,58 +433,7 @@ class MLInferenceEngine:
                 f"Probability: {probability:.4f}, Sanity checks: PASSED"
             )
             
-            # Phase 4D Explainability - Compute SHAP values
-            shap_values = None
-            feature_names_for_shap = None
-            
-            try:
-                # Try to load SHAP explainer if available
-                import shap
-                explainer_path = self.model_dir / "shap_explainer.joblib"
-                
-                if explainer_path.exists():
-                    logger.debug("loading_shap_explainer", path=str(explainer_path))
-                    import joblib
-                    explainer = joblib.load(explainer_path)
-                    
-                    # Compute SHAP values for this prediction
-                    logger.debug("computing_shap_values", input_shape=X_processed.shape)
-                    shap_vals = explainer.shap_values(X_processed)
-                    
-                    # Handle different SHAP output formats
-                    if isinstance(shap_vals, list):
-                        # Binary classification: use positive class (default)
-                        shap_values = shap_vals[1][0]
-                    elif isinstance(shap_vals, np.ndarray):
-                        if len(shap_vals.shape) == 2:
-                            shap_values = shap_vals[0]
-                        else:
-                            shap_values = shap_vals
-                    
-                    # Get feature names from preprocessor output
-                    if hasattr(self.preprocessor, 'get_feature_names_out'):
-                        feature_names_for_shap = list(self.preprocessor.get_feature_names_out())
-                    else:
-                        feature_names_for_shap = self.feature_names
-                    
-                    logger.debug(
-                        "shap_computation_complete",
-                        shap_values_shape=shap_values.shape if hasattr(shap_values, 'shape') else len(shap_values),
-                        feature_count=len(feature_names_for_shap) if feature_names_for_shap else 0
-                    )
-                else:
-                    logger.debug("shap_explainer_not_found", message="SHAP explanations unavailable")
-                    
-            except ImportError:
-                logger.debug("shap_not_installed", message="SHAP library not available")
-            except Exception as e:
-                logger.warning(
-                    "shap_computation_failed",
-                    error=str(e),
-                    message="Continuing without SHAP values"
-                )
-            
-            return prediction, probability, shap_values, feature_names_for_shap
+            return prediction, probability
             
         except Exception as e:
             logger.error(f"Prediction failed: {str(e)}", exc_info=True)

@@ -16,8 +16,6 @@ Features:
 """
 
 import numpy as np
-import joblib
-from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any
 import structlog
 
@@ -33,18 +31,8 @@ class ExplainabilityEngine:
     human-readable explanations for individual predictions.
     """
     
-    def __init__(self, model_dir: str = "models"):
-        """Initialize explainability engine.
-        
-        Args:
-            model_dir: Directory containing SHAP artifacts
-        """
-        self.model_dir = Path(model_dir)
-        self.explainer = None
-        self.background_data = None
-        self.feature_names = None
-        self.is_available = False
-        
+    def __init__(self):
+        """Initialize explainability engine."""
         # Feature name mapping (encoded -> human-readable)
         self.feature_name_map = {
             "annual_income": "Annual Income",
@@ -62,6 +50,8 @@ class ExplainabilityEngine:
             "home_ownership_OWN": "Home Ownership: Own",
             "home_ownership_RENT": "Home Ownership: Rent",
             "home_ownership_OTHER": "Home Ownership: Other",
+            "home_ownership": "Home Ownership",
+            "purpose": "Loan Purpose",
             "purpose_car": "Purpose: Car Purchase",
             "purpose_credit_card": "Purpose: Credit Card",
             "purpose_debt_consolidation": "Purpose: Debt Consolidation",
@@ -74,47 +64,7 @@ class ExplainabilityEngine:
             "purpose_vacation": "Purpose: Vacation",
         }
         
-        self._load_shap_artifacts()
-    
-    def _load_shap_artifacts(self) -> None:
-        """Load SHAP explainer and background data safely."""
-        try:
-            explainer_path = self.model_dir / "shap_explainer.joblib"
-            background_path = self.model_dir / "shap_background.npy"
-            
-            if not explainer_path.exists():
-                logger.warning(
-                    "shap_explainer_not_found",
-                    path=str(explainer_path),
-                    message="SHAP explainer not available. Explanations will be limited."
-                )
-                return
-            
-            # Load SHAP explainer
-            logger.info("loading_shap_explainer", path=str(explainer_path))
-            self.explainer = joblib.load(explainer_path)
-            
-            # Load background data if available
-            if background_path.exists():
-                logger.info("loading_shap_background", path=str(background_path))
-                self.background_data = np.load(background_path)
-            
-            self.is_available = True
-            logger.info(
-                "shap_explainer_loaded",
-                explainer_type=type(self.explainer).__name__,
-                has_background=self.background_data is not None
-            )
-            
-        except Exception as e:
-            logger.error(
-                "shap_explainer_load_failed",
-                error=str(e),
-                exception_type=type(e).__name__,
-                message="SHAP explanations will not be available"
-            )
-            self.is_available = False
-    
+
     def _get_human_readable_name(self, feature_name: str) -> str:
         """Convert encoded feature name to human-readable format.
         
@@ -125,44 +75,6 @@ class ExplainabilityEngine:
             Human-readable feature name
         """
         return self.feature_name_map.get(feature_name, feature_name.replace("_", " ").title())
-    
-    def _prepare_input_for_shap(self, request: CreditRiskRequest) -> np.ndarray:
-        """Convert request to feature array for SHAP computation.
-        
-        This must match the exact preprocessing used during training.
-        
-        Args:
-            request: Credit risk request
-            
-        Returns:
-            NumPy array ready for SHAP computation
-        """
-        from app.ml.model import get_model
-        
-        # Use the same model preprocessing pipeline
-        model = get_model()
-        if not model.is_loaded:
-            raise RuntimeError("Model not loaded. Cannot prepare SHAP input.")
-        
-        # Get the ML inference engine which has the preprocessor
-        if hasattr(model, 'ml_engine') and model.ml_engine is not None:
-            preprocessor = model.ml_engine.preprocessor
-            feature_names = model.ml_engine.feature_names
-            
-            # Convert request to DataFrame (same as training)
-            import pandas as pd
-            input_dict = request.model_dump()
-            input_df = pd.DataFrame([input_dict])
-            
-            # Apply preprocessing
-            features_processed = preprocessor.transform(input_df)
-            
-            # Store feature names for explanation
-            self.feature_names = feature_names
-            
-            return features_processed
-        else:
-            raise RuntimeError("ML engine not available. Cannot compute SHAP values.")
     
     def explain_prediction(
         self,
@@ -191,46 +103,25 @@ class ExplainabilityEngine:
                 "model_confidence": "HIGH | MEDIUM | LOW"
             }
         """
-        if not self.is_available:
-            logger.warning("shap_not_available", message="Returning basic explanation")
-            return self._fallback_explanation(request, prediction_probability)
+        from app.ml.model import get_model
         
         try:
-            # Prepare input for SHAP
-            features = self._prepare_input_for_shap(request)
-            
-            # Compute SHAP values
-            logger.debug("computing_shap_values", features_shape=features.shape)
-            shap_values = self.explainer.shap_values(features)
-            
-            # Handle different SHAP output formats
-            if isinstance(shap_values, list):
-                # Binary classification: use positive class (index 1)
-                shap_values_array = shap_values[1][0]
-            else:
-                shap_values_array = shap_values[0]
-            
-            # Get base value (expected value)
-            if hasattr(self.explainer, 'expected_value'):
-                if isinstance(self.explainer.expected_value, (list, np.ndarray)):
-                    base_value = self.explainer.expected_value[1]
-                else:
-                    base_value = self.explainer.expected_value
-            else:
-                base_value = 0.5
+            ml_engine = get_model().ml_engine
+            explained = ml_engine.explain(request) if ml_engine else None
+            if explained is None:
+                logger.warning("shap_not_available", message="Returning basic explanation")
+                return self._fallback_explanation(request, prediction_probability)
+            shap_values_array, feature_names, base_value = explained
             
             # Compute feature contributions with names
             contributions = []
-            for idx, shap_val in enumerate(shap_values_array):
-                if self.feature_names and idx < len(self.feature_names):
-                    feature_name = self.feature_names[idx]
-                    human_name = self._get_human_readable_name(feature_name)
-                    contributions.append({
-                        "feature": human_name,
-                        "raw_feature": feature_name,
-                        "impact": float(shap_val),
-                        "abs_impact": abs(float(shap_val))
-                    })
+            for feature_name, shap_val in zip(feature_names, shap_values_array):
+                contributions.append({
+                    "feature": self._get_human_readable_name(feature_name),
+                    "raw_feature": feature_name,
+                    "impact": float(shap_val),
+                    "abs_impact": abs(float(shap_val))
+                })
             
             # Sort by absolute impact
             contributions.sort(key=lambda x: x["abs_impact"], reverse=True)
@@ -344,14 +235,14 @@ class ExplainabilityEngine:
         
         # DTI analysis
         dti = request.compute_dti()
-        if dti > 0.40:
+        if dti > 40:
             risk_factors.append({
                 "feature": "Debt-to-Income Ratio",
                 "impact": 0.12,
                 "impact_percentage": 20.0,
                 "direction": "increase"
             })
-        elif dti < 0.25:
+        elif dti < 25:
             protective_factors.append({
                 "feature": "Debt-to-Income Ratio",
                 "impact": -0.12,

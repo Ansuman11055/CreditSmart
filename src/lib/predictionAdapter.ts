@@ -62,6 +62,7 @@ export interface PredictionInput {
  */
 function normalizeRiskBand(value: any): "low" | "medium" | "high" {
   const normalized = String(value).toLowerCase();
+  if (normalized === "very_high") return "high";
   if (normalized === "low" || normalized === "medium" || normalized === "high") {
     return normalized as "low" | "medium" | "high";
   }
@@ -140,21 +141,15 @@ function normalizePrediction(response: UXSafePredictionResponse | BackendPredict
       }
     }
     
-    // Pad with default features if less than 3
-    while (features.length < 3) {
-      features.push({
-        name: "Additional Factor",
-        impact: "positive",
-        reason: "Supplementary risk assessment factor"
-      });
-    }
     
     return {
       risk_score: riskScore,
       risk_band: riskBand,
       confidence,
       top_features: features,
-      recommendation: data.explanation || data.recommended_action || "Manual review recommended"
+      recommendation:
+        { APPROVE: 'Approve', REVIEW: 'Send for manual review', REJECT: 'Reject' }[data.recommended_action as string] ||
+        "Manual review recommended"
     };
   }
   
@@ -171,20 +166,12 @@ function normalizePrediction(response: UXSafePredictionResponse | BackendPredict
   // Validate and normalize confidence
   const confidence = normalizeConfidence(legacyResponse.confidence || "medium");
 
-  // Validate and normalize features (ensure exactly 3)
+  // Validate and normalize features (top 3)
   let features: RiskFeature[] = [];
   if (Array.isArray(legacyResponse.top_features)) {
     features = legacyResponse.top_features.slice(0, 3).map(normalizeFeature);
   }
   
-  // Pad with default features if less than 3
-  while (features.length < 3) {
-    features.push({
-      name: "Additional Factor",
-      impact: "positive",
-      reason: "Supplementary risk assessment factor"
-    });
-  }
 
   // Validate recommendation
   const recommendation = String(

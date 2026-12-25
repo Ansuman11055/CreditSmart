@@ -412,10 +412,10 @@ async def predict_credit_risk_ux_safe(request: CreditRiskRequest) -> UXSafePredi
         # PHASE 4D: COMPUTE AND CACHE EXPLANATION
         # ═══════════════════════════════════════════════════════════════════════
         try:
-            # Get SHAP values from model (computed during prediction)
-            shap_values, feature_names = model.get_last_shap_values()
+            explained = model.ml_engine.explain(request) if model.ml_engine else None
             
-            if shap_values is not None and feature_names is not None:
+            if explained is not None:
+                shap_values, feature_names, _ = explained
                 # Get explainability service
                 explainer = get_explainability_service()
                 
@@ -432,6 +432,7 @@ async def predict_credit_risk_ux_safe(request: CreditRiskRequest) -> UXSafePredi
                     "number_of_open_accounts": request.number_of_open_accounts,
                     "delinquencies_2y": request.delinquencies_2y,
                     "inquiries_6m": request.inquiries_6m,
+                    "debt_to_income_ratio": request.compute_dti(),
                 }
                 
                 # Generate explanation

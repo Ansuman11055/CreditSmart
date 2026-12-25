@@ -34,16 +34,18 @@ export const DevelopersPage: React.FC = () => {
       },
       response: {
         status: "success",
-        request_id: "req_abc123",
+        request_id: "9c0ac5cb-c0b1-49b4-af6d-22ad3e9a003a",
         model_version: "ml_v1.0.0",
-        prediction: 0.23,
-        confidence: 0.89,
+        prediction: 0.5593,
         data: {
-          risk_score: 0.23,
-          risk_level: "LOW",
-          recommended_action: "APPROVE",
-          confidence_level: "HIGH",
-          explanation: "Low risk applicant with strong credit profile"
+          risk_score: 0.5593,
+          risk_level: "HIGH",
+          recommended_action: "REJECT",
+          explanation: "Risk score: 0.56 (0 = safest, 1 = riskiest).",
+          key_factors: {
+            loan_term_months: { value: 60, impact: "negative", risk_contribution: 45.9 },
+            home_ownership: { value: "MORTGAGE", impact: "positive", risk_contribution: 16.4 }
+          }
         }
       }
     },
@@ -53,9 +55,9 @@ export const DevelopersPage: React.FC = () => {
       description: 'Backend health check endpoint',
       request: null,
       response: {
-        status: "ok",
-        timestamp: "2024-02-04T10:30:00Z",
-        version: "1.0.0"
+        service_status: "ok",
+        model_loaded: true,
+        model_version: "ml_v1.0.0"
       }
     },
     {
@@ -77,16 +79,13 @@ export const DevelopersPage: React.FC = () => {
       },
       response: {
         decision: {
-          decision: "APPROVE",
-          risk_tier: "LOW",
-          confidence: 0.89
+          decision: "REVIEW",
+          risk_tier: "MEDIUM",
+          confidence: "LOW"
         },
         advisor: {
-          summary: "Strong credit profile with low risk indicators",
-          key_risk_factors: ["Excellent credit score", "Low DTI ratio"],
-          recommended_actions: ["Standard approval", "Monitor repayment"],
-          next_steps: "Proceed with loan processing",
-          user_tone: "professional"
+          summary: "Your credit profile shows a mix of positive and concerning factors...",
+          key_risk_factors: ["Loan duration considerations", "Requested loan size"]
         }
       }
     }
@@ -136,7 +135,7 @@ export const DevelopersPage: React.FC = () => {
             <div>
               <div className="text-sm text-slate-400 mb-2">Authentication</div>
               <div className="bg-dark-800 px-4 py-3 rounded-lg text-slate-300">
-                Currently using local development mode. Production environment will require API keys.
+                Currently using local development mode.
               </div>
             </div>
             <div>
@@ -212,67 +211,6 @@ export const DevelopersPage: React.FC = () => {
             </motion.div>
           ))}
         </div>
-
-        {/* SDK & Libraries */}
-        <motion.div
-          className="mt-12 glass-panel p-8 rounded-xl"
-          initial={prefersReducedMotion ? {} : { opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.8 }}
-        >
-          <h2 className="text-2xl font-bold text-white mb-6">SDKs & Client Libraries</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 bg-dark-800 rounded-lg">
-              <div className="text-xl font-bold text-brand-400 mb-2">Python</div>
-              <code className="text-sm text-slate-400 font-mono">pip install creditsmart-sdk</code>
-              <div className="mt-3 text-xs text-slate-500">Coming soon</div>
-            </div>
-            <div className="p-6 bg-dark-800 rounded-lg">
-              <div className="text-xl font-bold text-brand-400 mb-2">JavaScript</div>
-              <code className="text-sm text-slate-400 font-mono">npm install @creditsmart/sdk</code>
-              <div className="mt-3 text-xs text-slate-500">Coming soon</div>
-            </div>
-            <div className="p-6 bg-dark-800 rounded-lg">
-              <div className="text-xl font-bold text-brand-400 mb-2">curl</div>
-              <code className="text-sm text-slate-400 font-mono">Available now</code>
-              <div className="mt-3 text-xs text-slate-500">See examples above</div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Rate Limits & Support */}
-        <motion.div
-          className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-8"
-          initial={prefersReducedMotion ? {} : { opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 1.0 }}
-        >
-          <div className="glass-panel p-6 rounded-xl">
-            <h3 className="text-lg font-bold text-white mb-3">Rate Limits</h3>
-            <div className="space-y-2 text-slate-400">
-              <div className="flex justify-between">
-                <span>Development</span>
-                <span className="text-brand-400">Unlimited</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Production</span>
-                <span className="text-brand-400">1000 req/min</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Enterprise</span>
-                <span className="text-brand-400">Custom</span>
-              </div>
-            </div>
-          </div>
-          <div className="glass-panel p-6 rounded-xl">
-            <h3 className="text-lg font-bold text-white mb-3">Support</h3>
-            <div className="space-y-2 text-slate-400">
-              <div>📧 developers@creditsmart.ai</div>
-              <div>📖 Full docs: docs.creditsmart.ai</div>
-              <div>💬 Discord: discord.gg/creditsmart</div>
-            </div>
-          </div>
-        </motion.div>
       </div>
     </Layout>
   );
