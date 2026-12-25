@@ -4,6 +4,8 @@ from typing import List, Dict, Any, Tuple
 import numpy as np
 from dataclasses import dataclass
 
+from app.core.policy import APPROVE_BELOW, REJECT_FROM, risk_tier
+
 # Phase 4D Explainability - Human-readable feature name mapping
 FEATURE_NAME_MAPPING = {
     "annual_income": "Annual Income",
@@ -22,20 +24,20 @@ FEATURE_NAME_MAPPING = {
 # Phase 4D Explainability - Risk band definitions
 RISK_BANDS = {
     "low": {
-        "threshold_max": 0.3,
+        "threshold_max": APPROVE_BELOW,
         "label": "Low Risk",
         "description": "Strong financial profile with minimal default risk",
         "color": "green"
     },
     "medium": {
-        "threshold_min": 0.3,
-        "threshold_max": 0.6,
+        "threshold_min": APPROVE_BELOW,
+        "threshold_max": REJECT_FROM,
         "label": "Moderate Risk",
         "description": "Acceptable risk with some areas of concern",
         "color": "yellow"
     },
     "high": {
-        "threshold_min": 0.6,
+        "threshold_min": REJECT_FROM,
         "label": "High Risk",
         "description": "Elevated default probability requiring careful review",
         "color": "red"
@@ -93,15 +95,8 @@ class ExplainabilityService:
         Returns:
             Tuple of (band_name, band_description)
         """
-        if probability < 0.3:
-            band = self.risk_bands["low"]
-            return "low", band["description"]
-        elif probability < 0.6:
-            band = self.risk_bands["medium"]
-            return "medium", band["description"]
-        else:
-            band = self.risk_bands["high"]
-            return "high", band["description"]
+        band = risk_tier(probability).lower()
+        return band, self.risk_bands[band]["description"]
     
     def categorize_shap_magnitude(self, shap_value: float, all_shap_values: np.ndarray) -> str:
         """

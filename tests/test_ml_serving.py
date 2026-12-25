@@ -83,6 +83,24 @@ def test_safe_applicant_is_approved_and_risky_one_rejected():
     assert (action(SAFE), action(RISKY)) == ("APPROVE", "REJECT")
 
 
+@pytest.mark.parametrize("applicant", [APPLICANT, RISKY, SAFE])
+def test_every_endpoint_applies_the_same_policy(applicant):
+    def post(path):
+        return client.post(f"/api/v1/{path}", json=applicant).json()
+
+    expected = post("predict/legacy")["recommended_action"]
+    assert post("decision")["decision"]["decision"] == expected
+    assert post("advice")["decision"]["decision"] == expected
+
+
+def test_explanation_is_computed_once_per_request(engine):
+    fresh = CreditRiskRequest(**{**APPLICANT, "loan_amount": 12345})
+    before = engine._explain_row.cache_info().misses
+    engine.explain(fresh)
+    engine.explain(fresh)
+    assert engine._explain_row.cache_info().misses == before + 1
+
+
 def test_mismatched_preprocessor_is_rejected_at_load(engine, monkeypatch):
     model = engine.model
     monkeypatch.setitem(model.__dict__, "n_features_in_", 99)

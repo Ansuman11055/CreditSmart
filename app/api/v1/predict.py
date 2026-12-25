@@ -55,6 +55,7 @@ from functools import wraps
 from app.schemas.request import CreditRiskRequest
 from app.schemas.response import CreditRiskResponse
 from app.schemas.ux_safe_response import UXSafePredictionResponse, REQUEST_SCHEMA_VERSION, RESPONSE_SCHEMA_VERSION
+from app.core.policy import risk_tier
 from app.ml.model import get_model
 from app.core.prediction_cache import get_prediction_cache
 # Phase 4D Explainability - Import explainability service
@@ -533,12 +534,7 @@ async def predict_credit_risk_ux_safe(request: CreditRiskRequest) -> UXSafePredi
         total_time = time.time() - start_time
         
         # Determine risk band for monitoring (HIGH/MEDIUM/LOW)
-        if response.risk_score >= 0.7:
-            risk_band = "HIGH"
-        elif response.risk_score >= 0.3:
-            risk_band = "MEDIUM"
-        else:
-            risk_band = "LOW"
+        risk_band = risk_tier(response.risk_score)
         
         # Log prediction outcome with structured observability data
         # NOTE: No raw features or PII are logged here
@@ -743,12 +739,7 @@ async def predict_credit_risk(request: CreditRiskRequest) -> CreditRiskResponse:
         total_time = time.time() - start_time
         
         # Determine risk band for monitoring (HIGH/MEDIUM/LOW)
-        if response.risk_score >= 0.7:
-            risk_band = "HIGH"
-        elif response.risk_score >= 0.3:
-            risk_band = "MEDIUM"
-        else:
-            risk_band = "LOW"
+        risk_band = risk_tier(response.risk_score)
         
         # Log prediction outcome with structured observability data
         # NOTE: No raw features or PII are logged here

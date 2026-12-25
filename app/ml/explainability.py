@@ -15,10 +15,10 @@ Features:
 - Clean feature name mapping (no encoded columns)
 """
 
-import numpy as np
 from typing import Dict, List, Optional, Tuple, Any
 import structlog
 
+from app.core.policy import confidence_level, risk_tier
 from app.schemas.request import CreditRiskRequest
 
 logger = structlog.get_logger(__name__)
@@ -146,22 +146,7 @@ class ExplainabilityEngine:
                 del factor["abs_impact"]
                 del factor["raw_feature"]
             
-            # Determine risk label
-            if prediction_probability < 0.3:
-                risk_label = "LOW"
-            elif prediction_probability < 0.7:
-                risk_label = "MEDIUM"
-            else:
-                risk_label = "HIGH"
-            
-            # Determine model confidence based on SHAP value spread
-            shap_std = np.std([c["impact"] for c in contributions])
-            if shap_std > 0.1:
-                confidence = "HIGH"
-            elif shap_std > 0.05:
-                confidence = "MEDIUM"
-            else:
-                confidence = "LOW"
+            confidence = confidence_level(prediction_probability)
             
             logger.info(
                 "shap_explanation_computed",
@@ -173,7 +158,7 @@ class ExplainabilityEngine:
             return {
                 "prediction": {
                     "probability": round(prediction_probability, 4),
-                    "risk_label": risk_label
+                    "risk_label": risk_tier(prediction_probability)
                 },
                 "explanations": {
                     "top_risk_factors": risk_factors,
@@ -205,14 +190,6 @@ class ExplainabilityEngine:
         Returns:
             Basic explanation based on heuristics
         """
-        # Determine risk label
-        if prediction_probability < 0.3:
-            risk_label = "LOW"
-        elif prediction_probability < 0.7:
-            risk_label = "MEDIUM"
-        else:
-            risk_label = "HIGH"
-        
         # Simple heuristic factors
         risk_factors = []
         protective_factors = []
@@ -271,7 +248,7 @@ class ExplainabilityEngine:
         return {
             "prediction": {
                 "probability": round(prediction_probability, 4),
-                "risk_label": risk_label
+                "risk_label": risk_tier(prediction_probability)
             },
             "explanations": {
                 "top_risk_factors": risk_factors[:5],

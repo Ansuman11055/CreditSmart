@@ -79,12 +79,12 @@ export const DevelopersPage: React.FC = () => {
       },
       response: {
         decision: {
-          decision: "REVIEW",
-          risk_tier: "MEDIUM",
+          decision: "REJECT",
+          risk_tier: "HIGH",
           confidence: "LOW"
         },
         advisor: {
-          summary: "Your credit profile shows a mix of positive and concerning factors...",
+          summary: "At this time, your credit profile shows elevated risk indicators...",
           key_risk_factors: ["Loan duration considerations", "Requested loan size"]
         }
       }

@@ -181,10 +181,9 @@ async def make_credit_decision(request: CreditRiskRequest) -> UnifiedDecisionRes
     
     Decision Logic:
     ---------------
-    - **Risk Tiers**: LOW (<0.30), MEDIUM (0.30-0.60), HIGH (≥0.60)
+    - **Risk Tiers**: LOW (<0.40), MEDIUM (0.40-0.50), HIGH (≥0.50), same cut-offs as /predict
     - **Base Mapping**: LOW → APPROVE, MEDIUM → REVIEW, HIGH → REJECT
-    - **Overrides**: Low confidence always requires REVIEW
-    - **Safety**: Never auto-reject without high confidence + explanations
+    - **Safety**: Decisions without a SHAP explanation go to REVIEW
     
     Args:
         request: Credit risk request (same schema as /predict)
@@ -277,7 +276,8 @@ async def make_credit_decision(request: CreditRiskRequest) -> UnifiedDecisionRes
         credit_decision = decision_engine.make_decision(
             probability_of_default=prediction_probability,
             model_confidence=explanation["model_confidence"],
-            explanation_summary=explanation_summary
+            # heuristic explanations carry a note and must not drive automatic decisions
+            explanation_summary=None if explanation.get("note") else explanation_summary
         )
         
         stage_times["decision_ms"] = round((time.time() - stage_start) * 1000, 2)
@@ -379,14 +379,11 @@ async def get_decision_policies() -> PolicyInfoResponse:
             "HIGH": f"PD ≥ {thresholds.MEDIUM_RISK_THRESHOLD}"
         },
         decision_mapping={
-            "LOW + HIGH/MEDIUM confidence": "APPROVE",
+            "LOW risk": "APPROVE",
             "MEDIUM risk": "REVIEW",
             "HIGH risk": "REJECT"
         },
         overrides=[
-            "LOW confidence always requires REVIEW",
-            "Missing explanations require REVIEW",
-            "Never auto-reject without HIGH confidence + explanations",
-            f"≥{thresholds.STRONG_NEGATIVE_FACTORS_THRESHOLD} strong risk factors escalate risk tier"
+            "Missing explanations require REVIEW"
         ]
     )

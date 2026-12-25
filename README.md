@@ -1,5 +1,7 @@
 # CreditSmart
 
+[![Tests](https://github.com/Ansuman11055/CreditSmart/actions/workflows/tests.yml/badge.svg)](https://github.com/Ansuman11055/CreditSmart/actions/workflows/tests.yml)
+
 Scores how risky a loan applicant is and shows which inputs pushed the score up or down.
 
 A Random Forest trained on 50,000 Lending Club loans, served by FastAPI, explained with SHAP, with a React dashboard. This is a portfolio project. Do not use it for real lending decisions.
@@ -23,7 +25,7 @@ The score is modest at separating good loans from bad ones, but it ranks them in
 | 0.50 to 0.60 | 3,288 | 16% |
 | above 0.60 | 703 | 26% |
 
-`/predict` approves below 0.40, sends 0.40 to 0.50 to manual review and rejects from 0.50 up. On the test loans that approves 19% of applicants, of whom 6% defaulted, against 13% overall. I set these cut-offs after looking at the test table above, so treat those figures as slightly optimistic.
+Every endpoint applies the same policy ([app/core/policy.py](app/core/policy.py)): approve below 0.40, manual review from 0.40 to 0.50, reject from 0.50 up. On the test loans that approves 19% of applicants, of whom 6% defaulted, against 13% overall. I set these cut-offs after looking at the test table above, so treat those figures as slightly optimistic.
 
 I compared logistic regression, Random Forest and gradient boosting on the validation set. All landed between 0.63 and 0.645 ROC-AUC, so the limit is the data, not the algorithm.
 
@@ -32,7 +34,6 @@ I compared logistic regression, Random Forest and gradient boosting on the valid
 - **The credit score in the data is synthetic.** Lending Club's public file has none, so it is a formula over other columns plus noise ([data/README.md](data/README.md)).
 - **Loans still being repaid count as "not defaulted"**, which hides some future defaults.
 - **The risk score is relative, not a probability.** Training balances the classes, so 0.56 does not mean a 56% chance of default.
-- **`/decision` uses its own policy cut-offs** (0.30 and 0.60), so it can differ from `/predict`.
 - **Sign-in is a demo.** Accounts live only in the browser, and the API has no authentication.
 
 ## Run it
