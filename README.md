@@ -71,6 +71,16 @@ npm run dev
 
 Open http://localhost:3000. Interactive API docs are at http://localhost:8000/api/v1/docs.
 
+## Put it online
+
+The page runs on Netlify and the model on Render, both on free plans. The page opens at once. The model sleeps after 15 minutes without visitors, so the first score can take a minute.
+
+1. **Render:** choose New, then Blueprint, and pick this repository. It reads `render.yaml`. For `CORS_ORIGINS`, enter the address the page will have, such as `https://your-site.netlify.app`.
+2. **Netlify:** import this repository. It reads `netlify.toml`. Before the first deploy, add the environment variable `VITE_API_BASE_URL` with the Render address, such as `https://creditsmart-api.onrender.com`.
+3. If Netlify gives the page a different address, change `CORS_ORIGINS` on Render to match.
+
+The Render address also serves the whole site by itself.
+
 ## API
 
 | Endpoint | Returns |

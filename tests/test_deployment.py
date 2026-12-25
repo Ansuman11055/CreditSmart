@@ -1,5 +1,6 @@
 """What a live deployment relies on: the API serving the built website."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -7,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
-from app.main import serve_website
+from app.main import app, serve_website
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -40,3 +41,19 @@ def test_files_outside_the_site_are_not_served(site):
 
 def test_example_settings_file_loads():
     assert Settings(_env_file=ROOT / ".env.example").CORS_ORIGINS == ["http://localhost:3000"]
+
+
+@pytest.mark.parametrize("value, origins", [
+    ("https://a.netlify.app/", ["https://a.netlify.app"]),
+    ("https://a.netlify.app, https://b.com", ["https://a.netlify.app", "https://b.com"]),
+    ('["https://a.netlify.app"]', ["https://a.netlify.app"]),
+])
+def test_allowed_sites_can_be_pasted_in(monkeypatch, value, origins):
+    monkeypatch.setenv("CORS_ORIGINS", value)
+    assert Settings(_env_file=None).CORS_ORIGINS == origins
+
+
+def test_render_settings_match_the_app():
+    blueprint = (ROOT / "render.yaml").read_text(encoding="utf-8")
+    assert re.search(r"healthCheckPath: (\S+)", blueprint)[1] in app.openapi()["paths"]
+    assert set(re.findall(r"- key: (\w+)", blueprint)) <= set(Settings.model_fields)

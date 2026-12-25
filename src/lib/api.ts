@@ -1,6 +1,6 @@
-// The built site is served by the API itself, so it calls its own origin
+// Set when the page is hosted apart from the API. Otherwise the API serves the page, so it calls its own origin
 export const API_BASE_URL: string =
-  import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '');
+  import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '') ?? (import.meta.env.DEV ? 'http://localhost:8000' : '');
 
 export interface Applicant {
   annual_income: number;

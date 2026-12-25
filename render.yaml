@@ -1,0 +1,11 @@
+# The model on Render. Setup steps are in README.md.
+services:
+  - type: web
+    name: creditsmart-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/v1/ready # fails unless the trained model has loaded
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: CORS_ORIGINS # the Netlify address, e.g. https://example.netlify.app
+        sync: false
