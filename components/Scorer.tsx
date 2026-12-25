@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ContributionChart } from '../components/charts';
-import { DotField, place } from '../components/DotField';
+import { Waterfall } from './charts';
+import { DotField, place } from './DotField';
 import { Applicant, Result, scoreApplicant } from '../src/lib/api';
 import { evaluation, INPUT_NAMES, riskierThan } from '../src/lib/evaluation';
 
@@ -46,9 +46,9 @@ const CHOICES: { name: keyof Applicant; options: [string, string][] }[] = [
 ];
 
 const ACTIONS = {
-  APPROVE: 'Approve',
-  REVIEW: 'Send to a person',
-  REJECT: 'Reject',
+  APPROVE: ['Approve', 'text-mint'],
+  REVIEW: ['Send to a person', 'text-amber'],
+  REJECT: ['Reject', 'text-coral'],
 };
 
 const problemWith = (name: keyof Applicant, text: string): string | null => {
@@ -68,9 +68,9 @@ const describe = (name: string, value: string | number): string => {
   return name === 'debt_to_income_ratio' ? `${Number(value).toFixed(0)}%` : String(value);
 };
 
-const field = 'mt-1 w-full h-11 rounded-lg bg-paper-raised border border-ink/25 px-3 text-ink tabular-nums hover:border-ink/50 transition-colors duration-150 aria-[invalid=true]:border-debt';
+const field = 'mt-1 w-full h-10 rounded-lg bg-night-raised border border-white/[0.12] px-3 text-text tabular-nums hover:border-white/30 transition-colors duration-150 aria-[invalid=true]:border-coral';
 
-export const ScorePage: React.FC = () => {
+export const Scorer: React.FC = () => {
   const [form, setForm] = useState<Form>(SAMPLES['Riskier applicant']);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -122,45 +122,46 @@ export const ScorePage: React.FC = () => {
   const stale = loading || !valid || error !== null;
 
   return (
-    <div className="page pt-8 sm:pt-12 pb-20 sm:pb-28">
-      <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-8">
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
         <div>
-          <h1 className="display text-[2.5rem] sm:text-6xl">Score an applicant</h1>
-          <p className="prose-text mt-4 max-w-[32rem]">Change anything below. The trained model scores it again and shows what moved the result.</p>
+          <h2 className="heading">Score an applicant</h2>
+          <p className="prose-text mt-4 max-w-[34rem]">Change anything. The trained model scores it again and shows what moved the result.</p>
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Example applicants">
+        <div className="flex flex-wrap gap-1 rounded-xl bg-night-panel border border-white/[0.07] p-1" role="group" aria-label="Example applicants">
           {Object.entries(SAMPLES).map(([name, sample]) => {
             const chosen = names.every((n) => form[n] === sample[n]);
             return (
               <button
                 key={name} type="button" aria-pressed={chosen} onClick={() => setForm(sample)}
-                className={`rounded-lg h-11 px-4 transition-colors duration-150 ${chosen ? 'bg-ink text-paper' : 'bg-paper-deep text-ink hover:bg-[#cfd6ca]'}`}
+                className={`rounded-lg h-10 px-3 sm:px-4 text-[15px] transition-colors duration-150 ${chosen ? 'bg-night-raised text-text' : 'hover:text-text'}`}
               >
-                {name}
+                {name.split(' ')[0]}
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 mt-10 sm:mt-12 items-start">
-        <form className="lg:col-span-4 grid grid-cols-2 gap-x-4 gap-y-5 items-end order-2 lg:order-1" onSubmit={(event) => event.preventDefault()}>
+      <div className="grid lg:grid-cols-12 gap-3 mt-8">
+        <form className="panel lg:col-span-4 xl:col-span-3 order-2 lg:order-1 grid grid-cols-2 gap-x-3 gap-y-4 content-start" onSubmit={(event) => event.preventDefault()}>
+          <h3 className="panel-title col-span-2">Applicant</h3>
           {NUMBERS.map(({ name, unit }) => {
             const problem = problemWith(name, form[name]);
             return (
-              <div key={name} className="self-start h-full flex flex-col justify-end">
-                <label htmlFor={name}>{INPUT_NAMES[name]}{unit && ` (${unit})`}</label>
+              <div key={name} className="flex flex-col justify-end text-sm">
+                <label htmlFor={name} className="leading-tight">{INPUT_NAMES[name]}{unit && ', $'}</label>
                 <input
                   id={name} name={name} inputMode="decimal" autoComplete="off" value={form[name]} onChange={change} className={field}
                   aria-invalid={problem !== null} aria-describedby={problem ? `${name}-problem` : undefined}
                 />
-                {problem && <p id={`${name}-problem`} className="text-debt mt-1">{problem}</p>}
+                {problem && <p id={`${name}-problem`} className="text-coral mt-1">{problem}</p>}
               </div>
             );
           })}
           {CHOICES.map(({ name, options }) => (
-            <div key={name} className={name === 'purpose' ? 'col-span-2' : ''}>
-              <label htmlFor={name}>{INPUT_NAMES[name]}</label>
+            <div key={name} className={`text-sm ${name === 'purpose' ? 'col-span-2' : ''}`}>
+              <label htmlFor={name} className="leading-tight">{INPUT_NAMES[name]}</label>
               <select id={name} name={name} value={form[name]} onChange={change} className={field}>
                 {options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
@@ -168,51 +169,46 @@ export const ScorePage: React.FC = () => {
           ))}
         </form>
 
-        <section aria-label="Result" className="lg:col-span-8 bg-paper-raised rounded-2xl p-5 sm:p-10 order-1 lg:order-2 min-w-0">
+        <div className={`lg:col-span-8 xl:col-span-9 order-1 lg:order-2 grid xl:grid-cols-9 gap-3 min-w-0 ${result ? '' : 'min-h-[28rem]'}`}>
           {error && (
-            <div role="alert" className="mb-6 text-debt">
+            <div role="alert" className="panel xl:col-span-9 text-coral">
               {error}{' '}
-              <button type="button" className="text-link" onClick={() => setAttempt(attempt + 1)}>Try again</button>
+              <button type="button" className="underline underline-offset-4 text-text" onClick={() => setAttempt(attempt + 1)}>Try again</button>
             </div>
           )}
-          {!result && !error && <p className="py-20 text-center">Loading the model. The first score can take a minute if the server was asleep.</p>}
+          {!result && !error && <p className="panel xl:col-span-9 grid place-items-center text-center">Loading the model. The first score can take a minute if the server was asleep.</p>}
           {result && (
-            <div className={`transition-opacity duration-150 motion-reduce:transition-none ${stale ? 'opacity-50' : ''}`} aria-busy={loading}>
-              <p aria-live="polite" className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
-                <span className="heading">{ACTIONS[result.action]}</span>
-                <span className="text-lg"><span className="text-ink font-medium tabular-nums">{score.toFixed(0)} out of 100</span>, {riskier < 0.5 ? 'safer' : 'riskier'} than {Math.floor(Math.max(riskier, 1 - riskier) * 100)}% of test loans</span>
-              </p>
-
-              <div className="mt-14">
-                <DotField cut={reject_from * 100} className="h-40 sm:h-52" label={`This applicant among ${evaluation.loans.test.toLocaleString()} test loans, placed by predicted risk`}>
-                  <div className="absolute inset-y-0 left-0 w-full pointer-events-none transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `translateX(${place(score)})` }}>
-                    <div className="absolute inset-y-0 -left-px w-0.5 bg-ink" />
-                    <div className="absolute -top-8 left-0 h-8 flex items-center rounded-lg bg-ink text-paper px-2.5 text-sm font-medium whitespace-nowrap" style={{ transform: `translateX(-${place(score)})` }}>Applicant</div>
+            <>
+              <section aria-label="Result" aria-busy={loading} className={`panel xl:col-span-4 flex flex-col transition-opacity duration-150 motion-reduce:transition-none ${stale ? 'opacity-50' : ''}`}>
+                <h3 className="panel-title">Risk score</h3>
+                <p aria-live="polite" className="mt-4">
+                  <span className={`block text-8xl font-medium tracking-[-0.05em] tabular-nums leading-none ${ACTIONS[result.action][1]}`}>{score.toFixed(0)}</span>
+                  <span className={`block mt-4 text-2xl font-medium ${ACTIONS[result.action][1]}`}>{ACTIONS[result.action][0]}</span>
+                  <span className="block mt-1">{riskier < 0.5 ? 'Safer' : 'Riskier'} than {Math.floor(Math.max(riskier, 1 - riskier) * 100)}% of {evaluation.loans.test.toLocaleString()} test loans</span>
+                </p>
+                <div className="mt-auto pt-16">
+                  <DotField cut={0} className="h-36 sm:h-44" label={`This applicant among ${evaluation.loans.test.toLocaleString()} test loans, placed by predicted risk`}>
+                    <div className="absolute inset-y-0 left-0 w-full pointer-events-none transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `translateX(${place(score)})` }}>
+                      <div className="absolute inset-y-0 -left-px w-0.5 bg-text" />
+                      <div className="absolute -top-7 left-0 h-7 flex items-center rounded-md bg-text text-night px-2 text-sm font-medium" style={{ transform: `translateX(-${place(score)})` }}>Applicant</div>
+                    </div>
+                  </DotField>
+                  <div className="flex gap-1 mt-2 text-sm" aria-hidden="true">
+                    <span className="border-t-2 border-mint pt-1.5" style={{ width: place(approve_below * 100) }}>Approve</span>
+                    <span className="border-t-2 border-amber pt-1.5" style={{ width: `calc(${place(reject_from * 100)} - ${place(approve_below * 100)})` }}>Review</span>
+                    <span className="border-t-2 border-coral pt-1.5 flex-1">Reject</span>
                   </div>
-                </DotField>
-                <div className="flex gap-1 mt-2 text-ink text-sm sm:text-base" aria-hidden="true">
-                  <span className="border-t-4 border-ink/20 pt-2" style={{ width: place(approve_below * 100) }}>Approve</span>
-                  <span className="border-t-4 border-ink/40 pt-2" style={{ width: `calc(${place(reject_from * 100)} - ${place(approve_below * 100)})` }}>Review</span>
-                  <span className="border-t-4 border-ink pt-2 flex-1">Reject</span>
                 </div>
-              </div>
-
-              {explained ? (
-                <>
-                  <div className="mt-12 mb-6 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
-                    <h2 className="text-2xl font-medium text-ink">What moved the score</h2>
-                    <p>
-                      A typical loan starts at {start.toFixed(0)}. Inputs <span className="text-debt font-medium">raise</span> or <span className="text-safe font-medium">lower</span> it to {score.toFixed(0)}.
-                    </p>
-                  </div>
-                  <ContributionChart rows={rows} />
-                </>
-              ) : (
-                <p className="mt-10">The trained model is not available, so a simple rule-based score is shown without a breakdown.</p>
-              )}
-            </div>
+              </section>
+              <section aria-label="Explanation" className={`panel xl:col-span-5 transition-opacity duration-150 motion-reduce:transition-none ${stale ? 'opacity-50' : ''}`}>
+                <h3 className="panel-title">What moved the score</h3>
+                {explained
+                  ? <Waterfall start={start} end={score} rows={rows} />
+                  : <p className="mt-4">The trained model is not available, so a simple rule-based score is shown without a breakdown.</p>}
+              </section>
+            </>
           )}
-        </section>
+        </div>
       </div>
     </div>
   );

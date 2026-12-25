@@ -6,7 +6,7 @@ export const LOW = Math.floor(first / 10);
 export const HIGH = Math.ceil((first + repaid.length) / 10);
 export const place = (score: number) => `${(Math.min(Math.max((score - LOW) / (HIGH - LOW), 0), 1)) * 100}%`;
 
-const COLOURS = { caught: '#c4301c', missed: '#e3a598', flagged: '#5d7266', cleared: '#b1beb3' };
+const COLOURS = { caught: '#ff7262', missed: '#7d403a', flagged: '#94a1a1', cleared: '#3b4446' };
 
 /** Every test loan as one dot: its predicted risk across, defaults stacked at the bottom in red. */
 function draw(canvas: HTMLCanvasElement, width: number, height: number, cut: number) {

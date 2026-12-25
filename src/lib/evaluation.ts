@@ -28,6 +28,36 @@ export const riskierThan = (score: number) => {
   return 1 - (caught + wronged) / (allDefaulted + allRepaid);
 };
 
+const loans = repaid.map((count, i) => count + defaulted[i]);
+
+/** Loans and defaults among the `rank` safest test loans. */
+function safest(rank: number) {
+  let seen = 0;
+  let bad = 0;
+  for (let i = 0; i < loans.length; i += 1) {
+    if (seen + loans[i] >= rank) return { bad: bad + (defaulted[i] * (rank - seen)) / loans[i], score: (first + i) / 10 };
+    seen += loans[i];
+    bad += defaulted[i];
+  }
+  return { bad, score: (first + loans.length) / 10 };
+}
+
+export const WINDOW = evaluation.loans.test / 10;
+
+/** Default rate among the 1,000 test loans nearest each rank, safest loan first. */
+export const riskCurve = Array.from({ length: 181 }, (_, i) => {
+  const rank = WINDOW / 2 + (i / 180) * (evaluation.loans.test - WINDOW);
+  return {
+    rank: Math.round(rank),
+    score: safest(rank).score,
+    rate: (safest(rank + WINDOW / 2).bad - safest(rank - WINDOW / 2).bad) / WINDOW,
+  };
+});
+
+// Loans with tied scores can fall on either side of a group's edge, so the ends use the published rates
+riskCurve[0].rate = evaluation.default_rate_by_tenth[0];
+riskCurve[riskCurve.length - 1].rate = evaluation.default_rate_by_tenth[9];
+
 export const MODEL_NAMES: Record<string, string> = {
   logistic_regression: 'Logistic regression',
   gradient_boosting: 'Gradient boosting',

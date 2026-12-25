@@ -1,40 +1,44 @@
-@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/geist/index.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  body {
-    @apply bg-paper text-ink-soft font-sans antialiased;
+  html {
+    color-scheme: dark;
   }
 
-  ::selection {
-    @apply bg-ink text-paper;
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    @apply bg-night text-text-soft font-sans antialiased;
   }
 
   :focus-visible {
-    @apply outline outline-2 outline-offset-2 outline-ink;
+    @apply outline outline-2 outline-offset-2 outline-mint;
   }
 }
 
 @layer components {
   .page {
-    @apply mx-auto w-full max-w-[1296px] px-5 sm:px-8;
+    @apply mx-auto w-full max-w-[1344px] px-5 sm:px-8;
   }
 
-  .display {
-    @apply text-ink font-medium text-balance;
-    font-stretch: 112%;
-    letter-spacing: -0.03em;
-    line-height: 1.03;
+  .panel {
+    @apply rounded-2xl bg-night-panel border border-white/[0.07] p-5 sm:p-7 min-w-0;
   }
 
   .heading {
-    @apply text-ink font-medium text-3xl sm:text-[2.75rem] text-balance;
-    font-stretch: 108%;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
+    @apply text-text font-medium text-3xl sm:text-5xl tracking-[-0.03em] leading-[1.08] text-balance;
+  }
+
+  .panel-title {
+    @apply text-text font-medium text-xl tracking-[-0.01em];
   }
 
   .prose-text {
@@ -42,41 +46,52 @@
   }
 
   .button {
-    @apply inline-flex items-center h-12 rounded-lg bg-ink text-paper font-medium px-5 hover:bg-[#2b3d34] active:scale-[0.98] transition-[background-color,transform] duration-150;
-  }
-
-  .text-link {
-    @apply text-ink underline underline-offset-4 decoration-ink/40 hover:decoration-ink transition-colors duration-150;
+    @apply inline-flex items-center rounded-lg bg-mint text-night font-medium hover:bg-[#7bebc6] active:scale-[0.98] transition-[background-color,transform] duration-150;
   }
 
   /* A range input stretched over a chart: the whole chart is the track */
-  .cut-range {
+  .chart-range {
     @apply absolute inset-y-0 z-[1] m-0 appearance-none bg-transparent cursor-ew-resize touch-pan-y opacity-0;
     left: -22px;
     width: calc(100% + 44px);
   }
 
-  .cut-range::-webkit-slider-runnable-track {
+  .chart-range::-webkit-slider-runnable-track {
     height: 100%;
   }
 
-  .cut-range::-webkit-slider-thumb {
+  .chart-range::-webkit-slider-thumb {
     @apply appearance-none;
     width: 44px;
     height: 100%;
   }
 
-  .cut-range::-moz-range-track {
+  .chart-range::-moz-range-track {
     height: 100%;
   }
 
-  .cut-range::-moz-range-thumb {
+  .chart-range::-moz-range-thumb {
     width: 44px;
     height: 100%;
     border: 0;
   }
 
-  .cut-range:focus-visible ~ .cut-line .cut-handle {
-    @apply outline outline-2 outline-offset-2 outline-ink;
+  .chart-range:focus-visible ~ .chart-line .chart-handle {
+    @apply outline outline-2 outline-offset-2 outline-mint;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .draw-in {
+      animation: draw-in 1400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
+
+  @keyframes draw-in {
+    from {
+      clip-path: inset(-40px 100% -40px 0);
+    }
+    to {
+      clip-path: inset(-40px 0 -40px 0);
+    }
   }
 }

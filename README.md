@@ -4,7 +4,7 @@
 
 A machine learning project that predicts which loans will default and explains every score. The loans it rates riskiest default 5 times as often as the ones it rates safest.
 
-![10,000 test loans drawn as dots by predicted risk, with defaults in red and a movable cut-off line](docs/results.png)
+![Default rate across the 10,000 test loans, climbing from 4.6% for the safest 1,000 to 24.6% for the riskiest](docs/results.png)
 
 ## Results
 

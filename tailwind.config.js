@@ -3,15 +3,14 @@ export default {
   content: ['./index.html', './*.tsx', './{components,pages,src}/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      fontFamily: {
-        sans: ['Archivo Variable', 'system-ui', 'sans-serif'],
-      },
-      // Ledger paper, ink, and red ink. Red only ever means default or a push towards it.
+      fontFamily: { sans: ['Geist Variable', 'system-ui', 'sans-serif'] },
+      // Colour is a risk scale: mint is safe, amber is unclear, coral is default. Everything else is neutral.
       colors: {
-        paper: { DEFAULT: '#edf0e8', raised: '#f8f9f4', deep: '#dfe4d9' },
-        ink: { DEFAULT: '#16241d', soft: '#45544b', muted: '#5b6a61' },
-        debt: { DEFAULT: '#c4301c', pale: '#e3a598' },
-        safe: '#0b7d60',
+        night: { DEFAULT: '#090b0c', panel: '#121517', raised: '#1b2023' },
+        text: { DEFAULT: '#f1f5f4', soft: '#a9b3b2', muted: '#828d8d' },
+        mint: { DEFAULT: '#4fe0b0', deep: '#22b586' },
+        amber: '#f5b453',
+        coral: { DEFAULT: '#ff7262', deep: '#f0604f' },
       },
       transitionTimingFunction: { DEFAULT: 'cubic-bezier(0.22, 1, 0.36, 1)' },
     },
