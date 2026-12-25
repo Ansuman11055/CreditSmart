@@ -277,7 +277,8 @@ async def get_credit_advice(request: CreditRiskRequest) -> AdvisoryResponse:
         credit_decision = decision_engine.make_decision(
             probability_of_default=prediction_probability,
             model_confidence=explanation["model_confidence"],
-            explanation_summary=explanation_summary
+            # heuristic explanations carry a note and must not drive automatic decisions
+            explanation_summary=None if explanation.get("note") else explanation_summary
         )
         
         stage_times["decision_ms"] = round((time.time() - stage_start) * 1000, 2)

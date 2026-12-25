@@ -15,6 +15,8 @@ from enum import Enum
 from typing import Optional, Dict, Any, Literal
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 
+from app.core.policy import APPROVE_BELOW, REJECT_FROM, confidence_level
+
 
 class RiskLevel(str, Enum):
     """Credit risk level classification.
@@ -227,7 +229,7 @@ class CreditRiskResponse(BaseModel):
             "  MEDIUM: Moderate confidence (probability 0.2-0.8) "
             "  LOW: Uncertain prediction (probability near 0.5) "
             "Frontend display: Show to users alongside prediction for transparency. "
-            "Interpretation: LOW confidence suggests manual review regardless of prediction."
+            "Interpretation: distance of the score from 0.5. It does not change the decision."
         ),
         examples=["HIGH", "MEDIUM", "LOW"]
     )
@@ -474,11 +476,10 @@ class CreditRiskResponse(BaseModel):
             <RecommendedAction.APPROVE: 'APPROVE'>
         """
         # Derive risk level from score
-        # Cut-offs fit the trained model, whose test scores run from 0.25 to 0.71
-        if risk_score < 0.40:
+        if risk_score < APPROVE_BELOW:
             risk_level = RiskLevel.LOW
             recommended_action = RecommendedAction.APPROVE
-        elif risk_score < 0.50:
+        elif risk_score < REJECT_FROM:
             risk_level = RiskLevel.MEDIUM
             recommended_action = RecommendedAction.REVIEW
         elif risk_score < 0.75:
@@ -488,16 +489,6 @@ class CreditRiskResponse(BaseModel):
             risk_level = RiskLevel.VERY_HIGH
             recommended_action = RecommendedAction.REJECT
         
-        # Derive confidence level
-        # High confidence when probability is extreme (near 0 or 1)
-        # Low confidence when probability is uncertain (near 0.5)
-        if risk_score < 0.2 or risk_score > 0.8:
-            confidence_level = "HIGH"
-        elif 0.4 <= risk_score <= 0.6:
-            confidence_level = "LOW"
-        else:
-            confidence_level = "MEDIUM"
-
         return cls(
             schema_version="v1",
             risk_score=round(risk_score, 4),
@@ -505,7 +496,7 @@ class CreditRiskResponse(BaseModel):
             recommended_action=recommended_action,
             model_version=model_version,
             prediction_probability=round(risk_score, 4),
-            confidence_level=confidence_level,
+            confidence_level=confidence_level(risk_score),
             explanation=explanation,
             key_factors=key_factors,
         )

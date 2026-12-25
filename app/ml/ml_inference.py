@@ -6,6 +6,7 @@ loading and running trained ML models in production environments.
 
 import os
 import logging
+from functools import lru_cache
 import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -62,6 +63,8 @@ class MLInferenceEngine:
         self.model = None
         self.preprocessor = None
         self.explainer = None
+        # Several steps of one request need the same explanation
+        self._explain_row = lru_cache(maxsize=128)(self._compute_explanation)
         self.feature_names = None
         self.schema_version = None
         self.metadata = None  # Store full model metadata
@@ -158,6 +161,9 @@ class MLInferenceEngine:
                     f"{self.model.n_features_in_}. Retrain with: python -m src.train"
                 )
             
+            # One row at a time: starting worker threads costs more than it saves
+            self.model.n_jobs = 1
+            
             self._load_explainer()
             
             logger.info(f"✓ Model artifacts loaded successfully")
@@ -201,8 +207,12 @@ class MLInferenceEngine:
         """
         if self.explainer is None:
             return None
+        return self._explain_row(tuple(self._to_frame(request).iloc[0]))
+    
+    def _compute_explanation(self, row: tuple) -> Tuple[np.ndarray, List[str], float]:
         encoded = pd.DataFrame(
-            self.preprocessor.transform(self._to_frame(request)), columns=self.feature_names
+            self.preprocessor.transform(pd.DataFrame([row], columns=RAW_FEATURES)),
+            columns=self.feature_names,
         )
         values = np.asarray(self.explainer.shap_values(encoded))
         # shape is (1, features, classes); take the default class
@@ -213,7 +223,9 @@ class MLInferenceEngine:
         for name, value in zip(self.feature_names, values):
             source = next(f for f in RAW_FEATURES if name == f or name.startswith(f + "_"))
             totals[source] += float(value)
-        return np.array(list(totals.values())), RAW_FEATURES, base
+        result = np.array(list(totals.values()))
+        result.flags.writeable = False  # shared between callers through the cache
+        return result, RAW_FEATURES, base
     
     def _validate_input_schema(self, df: pd.DataFrame) -> None:
         """Validate input DataFrame against expected schema.
