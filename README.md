@@ -4,6 +4,8 @@
 
 A machine learning project that predicts which loans will default and explains every score. The loans it rates riskiest default 5 times as often as the ones it rates safest.
 
+**[Try it live](https://creditsmart-ansuman.netlify.app)**. The free server sleeps between visits, so the first score can take a minute.
+
 ![Default rate across the 10,000 test loans, climbing from 4.6% for the safest 1,000 to 24.6% for the riskiest](docs/results.png)
 
 ## Results
