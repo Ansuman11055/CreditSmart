@@ -7,5 +7,5 @@ services:
     healthCheckPath: /api/v1/ready # fails unless the trained model has loaded
     autoDeployTrigger: checksPass
     envVars:
-      - key: CORS_ORIGINS # the Netlify address, e.g. https://example.netlify.app
+      - key: CORS_ORIGINS # the Vercel address, e.g. https://example.vercel.app
         sync: false

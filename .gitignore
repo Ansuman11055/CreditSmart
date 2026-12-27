@@ -34,3 +34,4 @@ venv/
 .env
 data/processed/
 data/raw/raw_original.csv
+.vercel

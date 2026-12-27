@@ -44,9 +44,9 @@ def test_example_settings_file_loads():
 
 
 @pytest.mark.parametrize("value, origins", [
-    ("https://a.netlify.app/", ["https://a.netlify.app"]),
-    ("https://a.netlify.app, https://b.com", ["https://a.netlify.app", "https://b.com"]),
-    ('["https://a.netlify.app"]', ["https://a.netlify.app"]),
+    ("https://a.vercel.app/", ["https://a.vercel.app"]),
+    ("https://a.vercel.app, https://b.com", ["https://a.vercel.app", "https://b.com"]),
+    ('["https://a.vercel.app"]', ["https://a.vercel.app"]),
 ])
 def test_allowed_sites_can_be_pasted_in(monkeypatch, value, origins):
     monkeypatch.setenv("CORS_ORIGINS", value)

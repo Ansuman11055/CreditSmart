@@ -1,6 +1,6 @@
 """One visitor cannot use up the server, and the page can read why it was refused."""
 
-import tomllib
+import json
 from pathlib import Path
 
 import pytest
@@ -66,7 +66,7 @@ def test_batch_scoring_is_gone(client):
 
 def test_security_headers(client):
     headers = client.get("/api/v1/health").headers
-    netlify = tomllib.loads((Path(__file__).parent.parent / "netlify.toml").read_text(encoding="utf-8"))
-    values = netlify["headers"][0]["values"]
+    vercel = json.loads((Path(__file__).parent.parent / "vercel.json").read_text(encoding="utf-8"))
+    values = {h["key"]: h["value"] for h in vercel["headers"][0]["headers"]}
     assert values.pop("Content-Security-Policy").startswith(PAGE_POLICY)
     assert values == {name: headers[name] for name in values}

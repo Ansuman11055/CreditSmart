@@ -122,7 +122,7 @@ DIST = Path(__file__).resolve().parent.parent / "dist"
 
 
 # The page loads nothing from other sites and no other site may show it in a frame.
-# netlify.toml repeats this for the copy hosted there.
+# vercel.json repeats this for the copy hosted there.
 PAGE_POLICY = "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
 
 
