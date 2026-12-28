@@ -12,11 +12,11 @@ const SAMPLES: Record<string, Form> = {
     employment_length_years: '10', home_ownership: 'MORTGAGE', purpose: 'car', number_of_open_accounts: '9', delinquencies_2y: '0', inquiries_6m: '0',
   },
   'Unclear case': {
-    annual_income: '78000', monthly_debt: '1100', credit_score: '710', loan_amount: '14000', loan_term_months: '36',
-    employment_length_years: '6', home_ownership: 'MORTGAGE', purpose: 'debt_consolidation', number_of_open_accounts: '10', delinquencies_2y: '0', inquiries_6m: '1',
+    annual_income: '62000', monthly_debt: '1100', credit_score: '690', loan_amount: '14000', loan_term_months: '36',
+    employment_length_years: '6', home_ownership: 'RENT', purpose: 'debt_consolidation', number_of_open_accounts: '10', delinquencies_2y: '0', inquiries_6m: '1',
   },
   'Riskier applicant': {
-    annual_income: '38000', monthly_debt: '1050', credit_score: '640', loan_amount: '22000', loan_term_months: '60',
+    annual_income: '38000', monthly_debt: '1050', credit_score: '665', loan_amount: '22000', loan_term_months: '60',
     employment_length_years: '1', home_ownership: 'RENT', purpose: 'debt_consolidation', number_of_open_accounts: '14', delinquencies_2y: '1', inquiries_6m: '3',
   },
 };

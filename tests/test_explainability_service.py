@@ -49,7 +49,7 @@ class TestRiskBandLogic:
     """Test risk band categorization."""
     
     def test_low_risk_band(self):
-        """Phase 4D Explainability - Low risk: probability < 0.40."""
+        """Phase 4D Explainability - Low risk: probability < 0.45."""
         service = ExplainabilityService()
         
         band, description = service.get_risk_band(0.15)
@@ -61,35 +61,35 @@ class TestRiskBandLogic:
         assert band == "low"
         
         # Edge case: just below threshold
-        band, _ = service.get_risk_band(0.39)
+        band, _ = service.get_risk_band(0.449)
         assert band == "low"
     
     def test_medium_risk_band(self):
-        """Phase 4D Explainability - Medium risk: 0.40 <= probability < 0.50."""
+        """Phase 4D Explainability - Medium risk: 0.45 <= probability < 0.55."""
         service = ExplainabilityService()
         
-        band, description = service.get_risk_band(0.45)
+        band, description = service.get_risk_band(0.5)
         assert band == "medium"
         assert "moderate" in description.lower() or "acceptable" in description.lower()
         
-        # Edge case: exactly 0.40
-        band, _ = service.get_risk_band(0.4)
+        # Edge case: exactly 0.45
+        band, _ = service.get_risk_band(0.45)
         assert band == "medium"
         
         # Edge case: just below upper threshold
-        band, _ = service.get_risk_band(0.49)
+        band, _ = service.get_risk_band(0.549)
         assert band == "medium"
     
     def test_high_risk_band(self):
-        """Phase 4D Explainability - High risk: probability >= 0.50."""
+        """Phase 4D Explainability - High risk: probability >= 0.55."""
         service = ExplainabilityService()
         
         band, description = service.get_risk_band(0.75)
         assert band == "high"
         assert "elevated" in description.lower() or "high" in description.lower()
         
-        # Edge case: exactly 0.50
-        band, _ = service.get_risk_band(0.5)
+        # Edge case: exactly 0.55
+        band, _ = service.get_risk_band(0.55)
         assert band == "high"
         
         # Edge case: exactly 1.0

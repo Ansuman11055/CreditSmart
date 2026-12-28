@@ -72,10 +72,10 @@ def mock_explanations_empty():
 
 @pytest.mark.parametrize("score, tier, expected", [
     (0.10, "LOW", "APPROVE"),
-    (0.399, "LOW", "APPROVE"),
-    (0.40, "MEDIUM", "REVIEW"),
-    (0.499, "MEDIUM", "REVIEW"),
-    (0.50, "HIGH", "REJECT"),
+    (0.449, "LOW", "APPROVE"),
+    (0.45, "MEDIUM", "REVIEW"),
+    (0.549, "MEDIUM", "REVIEW"),
+    (0.55, "HIGH", "REJECT"),
     (0.99, "HIGH", "REJECT"),
 ])
 def test_cut_offs(engine, mock_explanations_low_risk, score, tier, expected):

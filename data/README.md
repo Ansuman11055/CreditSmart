@@ -1,119 +1,47 @@
-# Dataset Information
+# The data
+
+`raw/raw.csv` holds 50,000 loans sampled from Lending Club's public loan file, sorted by issue date. 15.6% of them defaulted.
 
 ## Source
-**Lending Club Loan Data**
-- Original Size: 2,260,668 loan records
-- Original Columns: 145 features
-- Source File Size: 1.1 GB
 
-## Preparation
-The original dataset has been processed to match our feature schema:
-- **Mapped Columns**: Transformed from Lending Club schema to our 11-feature schema
-- **Derived Features**: Credit scores estimated from credit history factors
-- **Sample Size**: 50,000 loans (randomly sampled with stratification)
-- **Output File**: `data/raw/raw.csv` (3.4 MB)
+[All Lending Club loan data](https://www.kaggle.com/datasets/wordsforthewise/lending-club) on Kaggle (CC0, public domain). The file covers 2.26 million loans issued from 2007 to 2018.
 
-## Data Characteristics
+## Which loans are used
 
-### Class Distribution
-- **Default Rate**: 12.81%
-- **Non-Default**: 43,596 loans (87.19%)
-- **Default**: 6,404 loans (12.81%)
+- **Issued from 2010 to 2013.** All of these had been repaid or written off when the file was made. By contrast, only 67% of the 60-month loans issued in 2015 had finished. Using just the finished ones would overstate defaults, because loans that fail end early.
+- **Individual applications** with an income above zero and a debt-to-income ratio from 0 to 100%.
 
-This reflects real-world loan portfolio characteristics with class imbalance.
+That leaves 221,428 loans, from which 50,000 are drawn at random.
 
-### Features (11 input → 22 engineered)
+## Split
 
-**Numeric Features:**
-1. `loan_amount` - Principal amount borrowed
-2. `annual_income` - Borrower's annual income
-3. `monthly_debt` - Monthly debt obligations
-4. `credit_score` - Synthetic score (300-850): a formula over other columns plus random noise, not a real bureau score
-5. `loan_term_months` - Loan duration (12, 24, 36, 48, 60)
-6. `employment_length_years` - Years at current employer
-7. `number_of_open_accounts` - Open credit accounts
-8. `delinquencies_2y` - Delinquencies in last 2 years
-9. `inquiries_6m` - Credit inquiries in last 6 months
+By issue date, so the model is always tested on loans newer than the ones it learned from:
 
-**Categorical Features:**
-10. `home_ownership` - RENT, OWN, MORTGAGE
-11. `purpose` - Loan purpose (debt_consolidation, home_improvement, etc.)
+| Part | Loans |
+|---|---|
+| Training | oldest 30,000 |
+| Validation | next 10,000 |
+| Test | newest 10,000 |
 
-**Target Variable:**
-- `default` - Binary indicator (1 = charged off, defaulted or late; 0 = everything else, including loans still being repaid)
+## Columns
 
-## Column Mapping
+| Column | From | Notes |
+|---|---|---|
+| `issued` | `issue_d` | Orders the split. Not a model input |
+| `credit_score` | `fico_range_low`, `fico_range_high` | Real FICO score, middle of the range given |
+| `monthly_debt` | `dti`, `annual_inc` | Debt-to-income ratio turned into dollars |
+| `employment_length_years` | `emp_length` | "10+ years" is 10, "< 1 year" is 0.5, missing is 0 |
+| `purpose` | `purpose` | Paying off credit cards counts as debt consolidation |
+| `loan_amount`, `annual_income`, `loan_term_months`, `home_ownership`, `number_of_open_accounts`, `delinquencies_2y`, `inquiries_6m` | `loan_amnt`, `annual_inc`, `term`, `home_ownership`, `open_acc`, `delinq_2yrs`, `inq_last_6mths` | |
+| `default` | `loan_status` | 1 if charged off or in default, 0 if fully paid |
 
-Original Lending Club → Our Schema:
-- `loan_amnt` → `loan_amount`
-- `annual_inc` → `annual_income`
-- `dti` + `annual_inc` → `monthly_debt` (calculated)
-- `term` → `loan_term_months` (extracted numeric)
-- `emp_length` → `employment_length_years` (parsed)
-- `open_acc` → `number_of_open_accounts`
-- `delinq_2yrs` → `delinquencies_2y`
-- `inq_last_6mths` → `inquiries_6m`
-- `home_ownership` → `home_ownership`
-- `purpose` → `purpose`
-- `loan_status` → `default` (binary: Charged Off, Default, Late → 1)
-- Credit score estimated from multiple factors
+Lending Club's own grade and interest rate are left out on purpose. They already contain its risk decision.
 
-## Data Quality
+## Rebuild it
 
-### Cleaning Steps
-1. Removed 1,671 invalid records (0.07%)
-2. Filtered for positive loan amounts and income
-3. Validated loan terms (12, 24, 36, 48, 60 months only)
-4. Mapped home ownership to valid categories
-5. Capped credit history features to valid ranges:
-   - `number_of_open_accounts`: 0-50
-   - `delinquencies_2y`: 0-20
-   - `inquiries_6m`: 0-20
+Download `accepted_2007_to_2018Q4.csv.gz` (393 MB) from the Kaggle page into `data/raw/`, then:
 
-### Missing Values
-- Minimal missing values after cleaning
-- Employment length: Filled with 0 for missing/n/a
-- Credit history features: Filled with 0 for missing
-
-## Usage
-
-### Regenerate Dataset
-To prepare the dataset from original Lending Club data:
 ```bash
 python scripts/prepare_original_data.py
-```
-
-Options in script:
-- `sample_size`: Number of records to sample (default: 50,000)
-- `random_state`: Random seed for reproducibility (default: 42)
-- Set `sample_size=None` to use all 2.26M records
-
-### Training
-```bash
 python -m src.train
 ```
-
-## Data Splits
-
-Pipeline automatically creates:
-- **Training**: 30,000 loans (60%)
-- **Validation**: 10,000 loans (20%)
-- **Test**: 10,000 loans (20%)
-
-All splits maintain class distribution (stratified).
-
-## Notes
-
-1. **Credit Score Estimation**: Since credit scores aren't directly available in the Lending Club data, we estimate them using:
-   - Base score: 650
-   - Adjustments for: delinquencies, inquiries, open accounts, income
-   - Random noise for realism
-   - Clipped to 300-850 range
-
-2. **Default Definition**: Based on loan_status:
-   - Default: Charged Off, Default, Late (31-120 days), Late (16-30 days)
-   - No Default: Current, Fully Paid, In Grace Period
-
-3. **Sample Size**: 50K provides good balance between training speed and model quality. Increase for production.
-
-4. **Data Privacy**: This is public Lending Club data. No personally identifiable information (PII) included.

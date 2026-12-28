@@ -145,7 +145,7 @@ class ModelRegistry:
                 "max_features": "sqrt",     # Standard for classification: decorrelates trees
                 "random_state": 42,         # Reproducibility for auditing and validation
                 "n_jobs": -1,               # Parallel processing: use all CPU cores
-                "class_weight": "balanced", # Handle 6.81:1 imbalance in default rates
+                "class_weight": "balanced", # Repaid loans outnumber defaults about 5 to 1
                 "bootstrap": True,          # Enable bagging for variance reduction
                 "oob_score": False,         # Disable OOB to save computation (using separate validation set)
                 "warm_start": False,        # Fresh training each time for reproducibility
@@ -207,7 +207,7 @@ class ModelRegistry:
             #    - Financial data = low-dimensional, structured → perfect for boosting
             #    - Regulatory preference: shallow trees = interpretable decision rules
             #
-            # 5. RARE EVENT DETECTION (Defaults = 12.81%):
+            # 5. RARE EVENT DETECTION (Defaults = 15.6%):
             #    - Boosting up-weights misclassified defaults in each round
             #    - Progressively focuses on minority class (adaptive weighting)
             #    - Better recall for rare events than bagging's uniform sampling

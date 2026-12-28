@@ -91,7 +91,8 @@ class DataPreprocessor:
         # Strict validation before processing
         logger.info("Validating data against feature schema...")
         try:
-            validate_training_data(df)
+            # The issue date orders the split and is not a model input
+            validate_training_data(df.drop(columns="issued"))
             logger.info("✓ Validation passed")
         except ValidationError as e:
             logger.error(f"✗ Validation failed: {e}")
