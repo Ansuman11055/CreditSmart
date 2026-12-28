@@ -16,7 +16,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </a>
         <nav aria-label="Main" className="flex items-center gap-5 sm:gap-8 text-[15px]">
           <a href="#results" className={link}>Results</a>
-          <a href="#limits" className={`${link} hidden sm:block`}>Limits</a>
           <a href="#build" className={`${link} hidden sm:block`}>How it is built</a>
           <a href="#try" className="button h-9 px-4">Try it</a>
         </nav>
