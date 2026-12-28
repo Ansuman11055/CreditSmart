@@ -7,6 +7,7 @@ structlog==26.1.0
 
 # The saved model only loads with the scikit-learn version that trained it.
 # After changing this, retrain with: python -m src.train
+# Use a clean virtual environment: extra packages such as pyarrow end up in the saved files.
 scikit-learn==1.8.0
 joblib==1.6.0
 numpy==2.5.5
