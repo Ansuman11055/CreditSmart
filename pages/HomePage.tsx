@@ -178,22 +178,6 @@ export const HomePage: React.FC = () => (
       </div>
     </section>
 
-    <section id="limits" className="page pt-24 sm:pt-36 grid lg:grid-cols-12 gap-x-16 gap-y-10">
-      <h2 className="heading lg:col-span-4">What it can't do</h2>
-      <ul className="lg:col-span-8 space-y-8">
-        {[
-          ['The credit scores are made up', "Lending Club's public file had none, so a formula and random noise stand in."],
-          ['Some defaults are hidden', 'Loans still being repaid count as good, even if they fail later.'],
-          ['The score is a ranking, not a probability', 'A score of 56 does not mean a 56% chance of default.'],
-        ].map(([limit, why]) => (
-          <li key={limit}>
-            <h3 className="text-text text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-balance">{limit}</h3>
-            <p className="prose-text mt-2">{why}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
-
     <section id="build" className="page py-24 sm:py-36">
       <h2 className="heading">How it is built</h2>
       <p className="prose-text mt-4">Python, scikit-learn, SHAP and FastAPI, with a React site</p>
