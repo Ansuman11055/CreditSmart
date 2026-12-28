@@ -1,13 +1,14 @@
 """The one approval policy, shared by every endpoint.
 
-Scores are relative, not probabilities. The cut-offs fit the trained model, whose
-test scores run from 0.25 to 0.71; review them whenever the model is retrained.
+Scores are relative, not probabilities. The cut-offs were chosen on the validation loans:
+below 0.45 about half as many default as on average, from 0.55 about 1.7 times as many.
+Review them whenever the model is retrained.
 """
 
 from typing import Literal
 
-APPROVE_BELOW = 0.40
-REJECT_FROM = 0.50
+APPROVE_BELOW = 0.45
+REJECT_FROM = 0.55
 
 
 def risk_tier(score: float) -> Literal["LOW", "MEDIUM", "HIGH"]:

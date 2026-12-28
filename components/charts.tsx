@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { atCutOff, evaluation, INPUT_NAMES, MODEL_NAMES, percent, riskCurve, WINDOW } from '../src/lib/evaluation';
 
-const TOP = 0.28;
+const TOP = 0.36;
 const last = riskCurve.length - 1;
 const down = (rate: number) => (1 - rate / TOP) * 100;
 const LINE = riskCurve.map(({ rate }, i) => `${(i / last) * 1000},${down(rate)}`).join(' ');
@@ -14,7 +14,7 @@ export const RiskChart: React.FC<{ className?: string }> = ({ className = '' }) 
     `${percent(rate, 1)} of loans near rank ${rank.toLocaleString()} defaulted, scoring about ${score.toFixed(0)}`;
   return (
     <div className={`relative ${className}`}>
-      {[0.1, 0.2].map((tick) => (
+      {[0.1, 0.2, 0.3].map((tick) => (
         <div key={tick} className="absolute inset-x-0 lg:left-[58%] border-t border-white/[0.07]" style={{ top: `${down(tick)}%` }}>
           <span className="absolute left-5 lg:left-0 -top-6 text-sm text-text-muted tabular-nums">{percent(tick)} default</span>
         </div>
@@ -102,8 +102,8 @@ export const RocChart: React.FC<{ cut: number }> = ({ cut }) => {
 };
 
 export const CandidatesChart: React.FC = () => {
-  const low = 0.6;
-  const high = 0.68;
+  const low = 0.62;
+  const high = 0.7;
   const at = (v: number) => `${((v - low) / (high - low)) * 100}%`;
   return (
     <>

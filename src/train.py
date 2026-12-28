@@ -16,7 +16,6 @@ import joblib
 import pandas as pd
 import numpy as np
 
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import (
     accuracy_score,
     precision_score,
@@ -104,7 +103,7 @@ class CreditRiskTrainer:
         
         Args:
             filename: Name of CSV file in data/raw directory
-            validation_split: Fraction of training data to use for validation
+            validation_split: Fraction of all loans to use for validation
             
         Returns:
             Tuple of (X_train, y_train, X_val, y_val, X_test, y_test)
@@ -136,24 +135,19 @@ class CreditRiskTrainer:
                 logger.warning(f"⚠ High class imbalance detected (ratio {imbalance_ratio:.1f}:1)")
                 logger.warning(f"  Using class_weight='balanced' to handle imbalance")
         
-        # First split: train+val / test (80/20)
-        logger.info(f"\nSplitting data (deterministic with random_state={self.random_state})...")
-        df_temp, df_test = train_test_split(
-            df, test_size=0.2, random_state=self.random_state, stratify=df[target_col]
-        )
-        
-        # Second split: train / val from temp set
-        val_size = validation_split / (1 - 0.2)  # Adjust validation size relative to temp set
-        df_train, df_val = train_test_split(
-            df_temp, test_size=val_size, random_state=self.random_state, stratify=df_temp[target_col]
-        )
+        # Learn from older loans, test on the newest, as a lender has to
+        df = df.sort_values("issued", kind="stable")
+        test_from = int(len(df) * 0.8)
+        val_from = int(len(df) * (0.8 - validation_split))
+        df_train, df_val, df_test = df.iloc[:val_from], df.iloc[val_from:test_from], df.iloc[test_from:]
+        logger.info(f"\nTraining before {df_val['issued'].iloc[0]}, testing from {df_test['issued'].iloc[0]}")
         
         # Fit on the training rows only, so validation and test stay unseen
         X_train, y_train, _ = self.preprocessor.preprocess(df_train, fit=True)
         X_val, y_val, _ = self.preprocessor.preprocess(df_val, fit=False, save_output=False)
         X_test, y_test, _ = self.preprocessor.preprocess(df_test, fit=False, save_output=False)
         
-        logger.info(f"✓ Split complete (train/val/test) - Stratified by target")
+        logger.info(f"✓ Split complete (train/val/test) by issue date")
         logger.info(f"\nSplit Sizes:")
         logger.info(f"  Training set:   {len(X_train):,} samples ({len(X_train)/len(df)*100:.1f}%)")
         logger.info(f"  Validation set: {len(X_val):,} samples ({len(X_val)/len(df)*100:.1f}%)")
@@ -984,14 +978,14 @@ if __name__ == "__main__":
     try:
         metrics = train()
         print("\n" + "="*70)
-        print("✓ Training complete! Metrics:")
+        print("Training complete! Metrics:")
         for metric_name, value in metrics.items():
             print(f"  {metric_name}: {value:.4f}")
         print("="*70)
     except FileNotFoundError as e:
-        print(f"\n✗ Training failed: {e}")
+        print(f"\nTraining failed: {e}")
         print("\nPlease ensure training data exists in data/raw/raw.csv")
     except Exception as e:
-        print(f"\n✗ Training failed: {e}")
+        print(f"\nTraining failed: {e}")
         import traceback
         traceback.print_exc()

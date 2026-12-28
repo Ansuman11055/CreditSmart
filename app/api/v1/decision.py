@@ -181,7 +181,7 @@ def make_credit_decision(request: CreditRiskRequest) -> UnifiedDecisionResponse:
     
     Decision Logic:
     ---------------
-    - **Risk Tiers**: LOW (<0.40), MEDIUM (0.40-0.50), HIGH (≥0.50), same cut-offs as /predict
+    - **Risk Tiers**: LOW (<0.45), MEDIUM (0.45-0.55), HIGH (≥0.55), same cut-offs as /predict
     - **Base Mapping**: LOW → APPROVE, MEDIUM → REVIEW, HIGH → REJECT
     - **Safety**: Decisions without a SHAP explanation go to REVIEW
     

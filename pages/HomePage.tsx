@@ -7,7 +7,8 @@ import { atCutOff, evaluation as e, percent } from '../src/lib/evaluation';
 const tenths = e.default_rate_by_tenth;
 const times = Math.round(tenths[9] / tenths[0]);
 const total = e.loans.train + e.loans.validation + e.loans.test;
-const REJECT = e.cut_offs.reject_from * 100;
+const APPROVE = Math.round(e.cut_offs.approve_below * 100);
+const REJECT = Math.round(e.cut_offs.reject_from * 100);
 
 const figures = [
   ['ROC-AUC', e.roc_auc.toFixed(3), 'guessing is 0.500'],
@@ -18,7 +19,7 @@ const figures = [
 ];
 
 const steps = [
-  ['Prepare', 'Cleans the loans and splits them before fitting anything, so no test data leaks into training.'],
+  ['Prepare', 'Keeps finished loans and splits them by date, so the model is tested on loans newer than it learned from.'],
   ['Train', 'Fits the model with balanced class weights, because few loans default.'],
   ['Measure', 'Compares candidates, adds 95% ranges and writes the numbers on this page.'],
   ['Explain', 'Uses SHAP to split each score into the effect of every input.'],
@@ -68,7 +69,7 @@ const CutOff: React.FC = () => {
         </div>
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[15px]">
           <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-coral" />Defaulted</span>
-          <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#94a1a1]" />Repaid or still paying</span>
+          <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#94a1a1]" />Repaid</span>
           <span>Dimmed loans are let through</span>
         </div>
       </div>
@@ -136,7 +137,7 @@ export const HomePage: React.FC = () => (
       <div className="panel">
         <h3 className="panel-title">{total.toLocaleString()} loans, split three ways</h3>
         <p className="mt-2 mb-8 max-w-[34rem]">
-          Sampled from Lending Club's public records. The model learned from one part, was tuned on a second and measured on a third. Each part has the same share of defaults.
+          Sampled from Lending Club's public records. The model learned from the oldest loans, was tuned on newer ones and measured on the newest. Every loan had been repaid or written off.
         </p>
         <div className="flex h-28 gap-1" role="img" aria-label={`${e.loans.train} training, ${e.loans.validation} validation and ${e.loans.test} test loans`}>
           {([
@@ -153,7 +154,7 @@ export const HomePage: React.FC = () => (
       </div>
       <div className="panel">
         <h3 className="panel-title">From a score to a decision</h3>
-        <p className="mt-2 max-w-[34rem]">Unclear cases go to a person. I set the cut-offs after seeing the test results, so these rates are slightly optimistic.</p>
+        <p className="mt-2 max-w-[34rem]">Unclear cases go to a person. I set the cut-offs on the validation loans, so these test rates are a fair check.</p>
         <table className="w-full text-left mt-4">
           <thead className="text-sm text-text-muted">
             <tr>
@@ -163,8 +164,8 @@ export const HomePage: React.FC = () => (
           </thead>
           <tbody className="text-text sm:text-lg tabular-nums">
             {([
-              [`Below ${e.cut_offs.approve_below * 100}`, 'Approve', e.policy.approve, 'text-mint'],
-              [`${e.cut_offs.approve_below * 100} to ${REJECT}`, 'Send to a person', e.policy.review, 'text-amber'],
+              [`Below ${APPROVE}`, 'Approve', e.policy.approve, 'text-mint'],
+              [`${APPROVE} to ${REJECT}`, 'Send to a person', e.policy.review, 'text-amber'],
               [`${REJECT} or more`, 'Reject', e.policy.reject, 'text-coral'],
             ] as const).map(([score, action, group, colour]) => (
               <tr key={action} className="border-t border-white/[0.07]">

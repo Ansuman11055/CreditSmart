@@ -297,23 +297,23 @@ class TestFactoryMethodDerivation:
     """Test factory method auto-derives fields correctly"""
     
     def test_factory_derives_risk_level_low(self):
-        """Factory should derive LOW risk for score < 0.40"""
+        """Factory should derive LOW risk for score < 0.45"""
         response = CreditRiskResponse.from_risk_score(
-            risk_score=0.39,
+            risk_score=0.449,
             model_version="ml_v1.0.0"
         )
         assert response.risk_level == RiskLevel.LOW
     
     def test_factory_derives_risk_level_medium(self):
-        """Factory should derive MEDIUM risk for 0.40 <= score < 0.5"""
+        """Factory should derive MEDIUM risk for 0.45 <= score < 0.55"""
         response = CreditRiskResponse.from_risk_score(
-            risk_score=0.40,
+            risk_score=0.45,
             model_version="ml_v1.0.0"
         )
         assert response.risk_level == RiskLevel.MEDIUM
     
     def test_factory_derives_risk_level_high(self):
-        """Factory should derive HIGH risk for 0.5 <= score < 0.75"""
+        """Factory should derive HIGH risk for 0.55 <= score < 0.75"""
         response = CreditRiskResponse.from_risk_score(
             risk_score=0.6,
             model_version="ml_v1.0.0"
@@ -329,23 +329,23 @@ class TestFactoryMethodDerivation:
         assert response.risk_level == RiskLevel.VERY_HIGH
     
     def test_factory_derives_recommended_action_approve(self):
-        """Factory should derive APPROVE for score < 0.40"""
+        """Factory should derive APPROVE for score < 0.45"""
         response = CreditRiskResponse.from_risk_score(
-            risk_score=0.39,
+            risk_score=0.449,
             model_version="ml_v1.0.0"
         )
         assert response.recommended_action == RecommendedAction.APPROVE
     
     def test_factory_derives_recommended_action_review(self):
-        """Factory should derive REVIEW for 0.40 <= score < 0.5"""
+        """Factory should derive REVIEW for 0.45 <= score < 0.55"""
         response = CreditRiskResponse.from_risk_score(
-            risk_score=0.40,
+            risk_score=0.45,
             model_version="ml_v1.0.0"
         )
         assert response.recommended_action == RecommendedAction.REVIEW
     
     def test_factory_derives_recommended_action_reject(self):
-        """Factory should derive REJECT for score >= 0.5"""
+        """Factory should derive REJECT for score >= 0.55"""
         response = CreditRiskResponse.from_risk_score(
             risk_score=0.6,
             model_version="ml_v1.0.0"

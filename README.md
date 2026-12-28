@@ -2,48 +2,48 @@
 
 [![Tests](https://github.com/Ansuman11055/CreditSmart/actions/workflows/tests.yml/badge.svg)](https://github.com/Ansuman11055/CreditSmart/actions/workflows/tests.yml)
 
-A machine learning project that predicts which loans will default and explains every score. The loans it rates riskiest default 5 times as often as the ones it rates safest.
+A machine learning project that predicts which loans will default and explains every score. The loans it rates riskiest default 7 times as often as the ones it rates safest.
 
 **[Try it live](https://creditsmart-ansuman.vercel.app)**. The free server sleeps between visits, so the first score can take a minute.
 
-![Default rate across the 10,000 test loans, climbing from 4.6% for the safest 1,000 to 24.6% for the riskiest](docs/results.png)
+![Default rate across the 10,000 test loans, climbing from 4.7% for the safest 1,000 to 31.9% for the riskiest](docs/results.png)
 
 ## Results
 
-Measured on 10,000 Lending Club loans the model never saw:
+Measured on 10,000 Lending Club loans, all newer than the ones the model learned from:
 
 | Measure | Result |
 |---|---|
-| ROC-AUC (guessing: 0.5) | 0.633, 95% range 0.615 to 0.649 |
-| PR-AUC (guessing: 0.128) | 0.196 |
-| Defaults caught at the chosen threshold | 47%, with 19% precision |
+| ROC-AUC (guessing: 0.5) | 0.675, 95% range 0.662 to 0.689 |
+| PR-AUC (guessing: 0.153) | 0.265 |
+| Defaults caught at the chosen threshold | 55%, with 25% precision |
 
 I compared three models on a separate validation set:
 
 | Model | ROC-AUC | 95% range |
 |---|---|---|
-| Logistic regression | 0.630 | 0.614 to 0.646 |
-| Gradient boosting | 0.646 | 0.630 to 0.662 |
-| Random forest (in use) | 0.639 | 0.623 to 0.654 |
+| Logistic regression | 0.662 | 0.649 to 0.678 |
+| Gradient boosting | 0.666 | 0.652 to 0.681 |
+| Random forest (in use) | 0.663 | 0.650 to 0.680 |
 
 The ranges overlap, so this data cannot say which is best. That points at the inputs, not the algorithm.
 
 ## How it works
 
-1. **Prepare:** 50,000 loans are split into training, validation and test sets before anything is fitted, so test data cannot leak into training ([src/preprocess.py](src/preprocess.py)).
-2. **Train:** balanced class weights handle the 12.8% default rate. The threshold is chosen on the validation set ([src/train.py](src/train.py)).
+1. **Prepare:** 50,000 loans issued from 2010 to 2013 are split by date. The model learns from the oldest 30,000 and is tested on the newest 10,000, as a lender would have to ([src/preprocess.py](src/preprocess.py)).
+2. **Train:** balanced class weights handle the 15.6% default rate. The threshold is chosen on the validation set ([src/train.py](src/train.py)).
 3. **Measure:** bootstrap ranges, default rate by risk group and a model comparison are saved to [models/evaluation.json](models/evaluation.json), which the website reads ([src/evaluate.py](src/evaluate.py)).
 4. **Explain:** SHAP splits each score into the effect of all 12 inputs, and the effects add up to the score ([app/ml/ml_inference.py](app/ml/ml_inference.py)).
-5. **Decide:** every endpoint approves below 0.40, sends 0.40 to 0.50 to a person and rejects from 0.50 up ([app/core/policy.py](app/core/policy.py)).
+5. **Decide:** every endpoint approves below 0.45, sends 0.45 to 0.55 to a person and rejects from 0.55 up ([app/core/policy.py](app/core/policy.py)).
 
 ![One applicant's score with the effect of each input](docs/score.png)
 
 ## Limitations
 
-- **The credit scores are made up.** Lending Club's public file had none, so they come from a formula over other columns plus noise ([data/README.md](data/README.md)).
-- **Loans still being repaid count as "not defaulted"**, which hides some future defaults.
+- **It only knows approved loans.** Lending Club turned most weak applicants away, so no loan here has a credit score below 660.
+- **The loans are from 2010 to 2013.** Later years still had open loans when the file was made, and counting those would distort the default rate ([data/README.md](data/README.md)).
+- **It leaves out Lending Club's own grade and interest rate.** They already contain Lending Club's risk decision, so using them would be a shortcut.
 - **The score is a ranking, not a probability.** Training balances the classes, so 0.56 does not mean a 56% chance of default.
-- **I set the approval cut-offs after seeing the test results**, so the default rates per decision are slightly optimistic.
 - **It is an open demo.** There are no accounts, and anyone who can reach the API can use it.
 
 ## Run it

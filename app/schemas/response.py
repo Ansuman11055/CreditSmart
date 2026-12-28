@@ -23,7 +23,7 @@ class RiskLevel(str, Enum):
     
     These levels represent the assessed risk of loan default:
     - LOW: Minimal risk, excellent credit profile (risk_score < 0.40)
-    - MEDIUM: Moderate risk, acceptable credit profile (risk_score 0.40-0.50)
+    - MEDIUM: Moderate risk, acceptable credit profile (risk_score 0.45-0.55)
     - HIGH: Elevated risk, requires additional scrutiny (risk_score 0.50-0.75)
     - VERY_HIGH: Severe risk, high probability of default (risk_score >= 0.75)
     
@@ -166,7 +166,7 @@ class CreditRiskResponse(BaseModel):
             "REQUIRED. Categorical risk classification derived from risk_score. "
             "Business logic: "
             "  LOW (< 0.40): Excellent credit, automatic approval "
-            "  MEDIUM (0.40-0.50): Acceptable credit, manual review "
+            "  MEDIUM (0.45-0.55): Acceptable credit, manual review "
             "  HIGH (0.50-0.75): Elevated risk, rejection recommended "
             "  VERY_HIGH (≥ 0.75): Severe risk, automatic rejection "
             "Frontend display: Use for color-coded badges (green/yellow/orange/red). "
